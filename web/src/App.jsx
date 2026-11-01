@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
-import PocketBase from 'pocketbase'
 import { MapContainer, TileLayer, CircleMarker, useMap } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import { TURLER, araRehber, enYakin, yolTarifi, yurumeDk } from './lib.js'
+import { pb } from './pb.js'
+import Giris from './Giris.jsx'
+import Bildirim from './Bildirim.jsx'
+import Gorevli from './Gorevli.jsx'
 import './App.css'
 
-// Aynı origin: geliştirmede Vite proxy'si, yayında PocketBase'in kendisi
-const pb = new PocketBase('/')
 const MERKEZ = [40.9955, 39.7745]
 const KUTU_TURLERI = Object.keys(TURLER).filter((t) => t !== 'genel')
 
@@ -35,6 +36,20 @@ export default function App() {
   const [secili, setSecili] = useState(null) // { kutu, m? }
   const [konum, setKonum] = useState(null)
   const [konumDurum, setKonumDurum] = useState('')
+  const [kullanici, setKullanici] = useState(pb.authStore.record)
+  const [pencere, setPencere] = useState(null) // 'giris' | 'bildirim' | 'gorevli'
+  const [giristenSonra, setGiristenSonra] = useState(null)
+
+  useEffect(() => {
+    // Açılışta oturumu tazele: rol değişikliği görünsün, silinmiş hesap çıkış yapsın
+    if (pb.authStore.isValid) pb.collection('users').authRefresh().catch(() => pb.authStore.clear())
+    return pb.authStore.onChange((_, kayit) => setKullanici(kayit))
+  }, [])
+
+  function girisAc(sonra = null) {
+    setGiristenSonra(sonra)
+    setPencere('giris')
+  }
 
   useEffect(() => {
     Promise.all([
@@ -92,6 +107,14 @@ export default function App() {
           placeholder="Bunu nereye atmalıyım? (ör. pil, fatura)"
           aria-label="Atık ara"
         />
+        <div className="hesap">
+          {kullanici?.rol === 'gorevli' && <button onClick={() => setPencere('gorevli')}>Bildirimler</button>}
+          {kullanici ? (
+            <button onClick={() => pb.authStore.clear()}>Çıkış</button>
+          ) : (
+            <button onClick={() => girisAc()}>Giriş</button>
+          )}
+        </div>
       </header>
 
       <nav className="filtreler" aria-label="Atık türü filtresi">
@@ -190,6 +213,12 @@ export default function App() {
             <a className="birincil" href={yolTarifi(k.konum)} target="_blank" rel="noopener noreferrer">
               Yol tarifi (Google Haritalar)
             </a>
+            <button
+              className="ikincil tam"
+              onClick={() => (kullanici ? setPencere('bildirim') : girisAc('bildirim'))}
+            >
+              Sorun bildir (dolu, hasarlı…)
+            </button>
           </section>
         ) : (
           <button className="birincil yuzen" onClick={() => enYakiniBul(filtre)}>
@@ -197,6 +226,19 @@ export default function App() {
           </button>
         )}
       </main>
+
+      {pencere === 'giris' && <Giris kapat={() => setPencere(null)} tamam={() => setPencere(giristenSonra)} />}
+      {pencere === 'bildirim' && k && <Bildirim kutu={k} kapat={() => setPencere(null)} />}
+      {pencere === 'gorevli' && (
+        <Gorevli
+          kapat={() => setPencere(null)}
+          goster={(kutu) => {
+            setPencere(null)
+            setFiltre(null)
+            setSecili({ kutu })
+          }}
+        />
+      )}
     </div>
   )
 }

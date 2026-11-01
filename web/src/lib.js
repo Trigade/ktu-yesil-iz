@@ -8,6 +8,13 @@ export const TURLER = {
   genel: { ad: 'Genel atık', renk: '#4a4a4a' },
 }
 
+export const SORUNLAR = {
+  dolu: 'Kutu dolu',
+  hasarli: 'Kutu hasarlı / kırık',
+  etiket: 'Etiket yok / okunmuyor',
+  diger: 'Diğer',
+}
+
 const HARF = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' }
 
 // "Cips Poşeti" ile "cips poseti" aynı sonucu versin

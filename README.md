@@ -1,8 +1,9 @@
-# KTÜ Yeşil İz — Faz 1
+# KTÜ Yeşil İz
 
-Kampüs geri dönüşüm haritası ve "Bunu nereye atmalıyım?" rehberi.
+Kampüs geri dönüşüm haritası ve "Bunu nereye atmalıyım?" rehberi (Faz 1), KTÜ e-postasıyla giriş ve kutu bildirimi (Faz 2).
 
 - `backend/` — PocketBase (veritabanı + yönetim paneli + siteyi sunar)
+- `backend/pb_hooks/` — sunucu kuralları: spam sınırı, fotoğraf temizliği, geliştirmede e-postayı konsola yazma
 - `web/` — React (Vite) arayüzü
 
 ## İlk kurulum (bir kez)
@@ -50,7 +51,20 @@ http://localhost:5173 açılır, kaydettikçe yenilenir. Yayına hazırlamak iç
 
 **Rehber** (`rehber`): `ad`, virgülle ayrılmış `es_anlamlilar` (arama bunlarda da çalışır), `kutu`, `gerekce`, `kaynak`. Biyoloji ekibi onayladığında `dogrulandi` işaretlenir; işaretsizlerde arayüz uyarı gösterir.
 
+**Görevli atama:** Bildirimleri onaylayacak kişi (koordinatörlük/personel) önce uygulamadan kendi KTÜ e-postasıyla bir kez giriş yapar. Sonra panelde `users` → o kişi → `rol` = `gorevli`. Uygulamada "Bildirimler" butonu görünür.
+
 **Örnek veriyi silin:** "Örnek Kutu 1–8" uydurma konumlardır. Gerçek kutular girilince panelden silin. Rehberdeki 4 örnek kayıt sunumdan alınmıştır, doğrulanmamıştır.
+
+## Giriş ve e-posta (Faz 2)
+
+Giriş şifresizdir: kullanıcı KTÜ e-postasını yazar, e-postasına gelen 8 haneli kodla girer. Yalnızca `@ogr.ktu.edu.tr` ve `@ktu.edu.tr` kabul edilir (değiştirmek için panelde `users` → `email` alanı → izin verilen domainler).
+
+- **Yerelde (SMTP ayarlı değilken):** e-posta gönderilmez, kod PocketBase'in konsoluna `[mail]` satırı olarak yazılır.
+- **Gerçek kullanım için:** panelde Settings → Mail settings → SMTP'yi açın (üniversite SMTP'si veya Brevo/Resend gibi bir servis). Ayarlanmazsa kimse kod alamaz.
+
+**Bildirimler:** kişi başı günde en fazla 10; aynı kutu için aynı konuda bekleyen bildirim varsa yenisi alınmaz. Fotoğraflar telefonda küçültülür (konum bilgisi silinir), yalnızca giriş yapmış kullanıcılar token ile görebilir ve 30 gün sonra her gece 03:00'te silinir.
+
+**KVKK:** Giriş ekranındaki aydınlatma metni (`web/src/Giris.jsx`) **taslaktır**; üniversitenin KVKK/hukuk birimi onaylamadan gerçek kullanıcıya açmayın. Bir kullanıcı silinince bildirimleri de silinir.
 
 ## Dışarı açma (ngrok)
 
