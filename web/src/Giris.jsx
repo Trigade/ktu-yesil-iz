@@ -3,7 +3,7 @@ import { pb } from './pb.js'
 import Pencere from './Pencere.jsx'
 
 // TASLAK: üniversitenin KVKK/hukuk birimi onaylamadan yayına alınmamalı.
-const AYDINLATMA = `KTÜ Yeşil İz uygulaması, kutu bildirimi yapabilmeniz için yalnızca KTÜ e-posta adresinizi, gönderdiğiniz bildirimleri (kutu, sorun türü, açıklama, isteğe bağlı fotoğraf) ve onay tarihinizi işler. Konumunuz sunucuya gönderilmez ve saklanmaz. Bildirim fotoğrafları 30 gün sonra otomatik silinir. Verileriniz yalnızca kampüs atık yönetimi amacıyla kullanılır ve üçüncü kişilerle paylaşılmaz. Hesabınızın ve verilerinizin silinmesini proje ekibinden talep edebilirsiniz.`
+const AYDINLATMA = `KTÜ Yeşil İz uygulaması, kutu bildirimi ve puan sistemi için yalnızca KTÜ e-posta adresinizi, gönderdiğiniz bildirimleri (kutu, sorun türü, açıklama, isteğe bağlı fotoğraf) ve onay tarihinizi işler. Kazandığınız puanlar kaynağı ve tarihiyle kaydedilir. Fakültenizi seçerseniz fakülte ligi için fakülteniz de işlenir; ligde yalnızca fakülte toplamları gösterilir. "En yakın kutu" için konumunuz sunucuya gönderilmez. Kutu QR kodu okuttuğunuzda konumunuz yalnızca kutuya yakınlığınızı o an doğrulamak için sunucuya gönderilir ve kaydedilmez. Bildirim fotoğrafları 30 gün sonra otomatik silinir. Verileriniz yalnızca kampüs atık yönetimi amacıyla kullanılır ve üçüncü kişilerle paylaşılmaz. Hesabınızın ve verilerinizin silinmesini proje ekibinden talep edebilirsiniz.`
 
 export default function Giris({ kapat, tamam }) {
   const [eposta, setEposta] = useState('')

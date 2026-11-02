@@ -66,6 +66,26 @@ Giriş şifresizdir: kullanıcı KTÜ e-postasını yazar, e-postasına gelen 8 
 
 **KVKK:** Giriş ekranındaki aydınlatma metni (`web/src/Giris.jsx`) **taslaktır**; üniversitenin KVKK/hukuk birimi onaylamadan gerçek kullanıcıya açmayın. Bir kullanıcı silinince bildirimleri de silinir.
 
+## Puan, rozet, fakülte ligi (Faz 3)
+
+Puanlar yalnızca rozet ve lig içindir; gerçek ödüle (para, hediye çeki) bağlamayın, yoksa hileye değer hale gelir.
+
+| Kaynak | Puan | Kural |
+|---|---|---|
+| Kutu QR'ı | 5 | Kutuya en fazla 50 m; konum hassasiyeti ±100 m'den kötüyse reddedilir. Aynı kutudan günde 1, kişi başı günde en çok 3 kutu (Türkiye saatine göre). |
+| Onaylanan bildirim | 10 | Görevli "Onayla" dediğinde bildirim sahibine bir kez. |
+| Haftalık bilgi yarışması | Doğru başına 2 | `dogrulandi` işaretli rehber kayıtlarından rastgele 5 soru. Haftada bir kez puan (pazartesi sıfırlanır). Doğrulanmış kayıt yoksa yarışma boş görünür. |
+
+Puan değerleri ve sınırlar `backend/pb_hooks/main.pb.js` içinde; değiştirince PocketBase'i yeniden başlatın. Rozetler `web/src/lib.js` → `ROZETLER`.
+
+**QR etiketleri:** Her kutunun gizli bir QR kodu var (`qr` alanı, yalnızca panelde görünür). Görevli: "Bildirimler" → "QR etiketlerini yazdır". **Sayfayı yayındaki adresten (ngrok sabit domain) açıp yazdırın**; etiket, açıldığı adresi içerir. Telefon kamerasıyla okutunca uygulama açılır, giriş yoksa önce giriş ister, sonra konumu kontrol eder.
+- Bir etiket sökülüp başka yere taşınırsa: panelde kutunun `qr` alanını silip boş bırakın (yeni kod üretilir) ve etiketi yeniden yazdırın.
+- Migration geri alınıp yeniden çalıştırılırsa bütün kodlar değişir; basılı etiketler geçersiz olur.
+
+**Fakülte ligi:** Bu ayın toplamı, herkese açık, kişi bazında puan göstermez. Kullanıcı fakültesini bir kez seçer; yanlış seçtiyse panelden `users` → `fakulte` düzeltilir. Fakülte listesi **taslaktır**; güncel listeyle hem `backend/pb_migrations/1762200000_puan_lig.js` hem `web/src/lib.js` → `FAKULTELER` güncellenmeli (yeni değer eklemek için panelde `users` → `fakulte` alanına da ekleyin).
+
+**Bilinen sınır:** Android'deki sahte GPS uygulamalarıyla konum kontrolü aşılabilir. Ödül rozet olduğu için kabul edilebilir.
+
 ## Dışarı açma (ngrok)
 
 ```bash

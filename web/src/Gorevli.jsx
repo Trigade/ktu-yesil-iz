@@ -5,7 +5,7 @@ import { SORUNLAR } from './lib.js'
 
 const SEKMELER = { '': 'Bekleyen', onaylandi: 'Onaylanan', reddedildi: 'Reddedilen' }
 
-export default function Gorevli({ kapat, goster }) {
+export default function Gorevli({ kapat, goster, etiketAc }) {
   const [sekme, setSekme] = useState('')
   const [liste, setListe] = useState([])
   const [token, setToken] = useState('')
@@ -42,6 +42,9 @@ export default function Gorevli({ kapat, goster }) {
           </button>
         ))}
       </nav>
+      <button className="ikincil tam" onClick={etiketAc}>
+        QR etiketlerini yazdır
+      </button>
       {hata && <p className="hata">{hata}</p>}
       {!hata && liste.length === 0 && <p className="bos">Bildirim yok.</p>}
       {liste.map((b) => {

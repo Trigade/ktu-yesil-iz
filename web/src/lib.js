@@ -52,3 +52,31 @@ export function enYakin(kutular, konum) {
 
 export const yolTarifi = ({ lat, lon }) =>
   `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}&travelmode=walking`
+
+// TASLAK: backend'deki FAKULTELER ile aynı anahtarlar; güncel listeyle doğrulanmalı
+export const FAKULTELER = {
+  dis_hekimligi: 'Diş Hekimliği',
+  eczacilik: 'Eczacılık',
+  edebiyat: 'Edebiyat',
+  fen: 'Fen',
+  iibf: 'İktisadi ve İdari Bilimler',
+  ilahiyat: 'İlahiyat',
+  mimarlik: 'Mimarlık',
+  muhendislik: 'Mühendislik',
+  orman: 'Orman',
+  saglik_bilimleri: 'Sağlık Bilimleri',
+  tip: 'Tıp',
+  of_teknoloji: 'Of Teknoloji',
+  surmene_deniz: 'Sürmene Deniz Bilimleri',
+  diger: 'Diğer / Personel',
+}
+
+const qrlar = (p) => p.filter((x) => x.tur === 'qr')
+
+export const ROZETLER = [
+  { ad: 'İlk Adım', aciklama: 'İlk QR okutma', kazanildi: (p) => qrlar(p).length > 0 },
+  { ad: 'Kaşif', aciklama: '5 farklı kutu okut', kazanildi: (p) => new Set(qrlar(p).map((x) => x.kutu)).size >= 5 },
+  { ad: 'Gözcü', aciklama: '3 onaylı bildirim', kazanildi: (p) => p.filter((x) => x.tur === 'bildirim').length >= 3 },
+  { ad: 'Bilge', aciklama: 'Bilgi yarışmasında tam puan (10)', kazanildi: (p) => p.some((x) => x.tur === 'bilgi' && x.puan >= 10) },
+  { ad: 'Yeşil 100', aciklama: 'Toplam 100 puan', kazanildi: (p) => p.reduce((t, x) => t + x.puan, 0) >= 100 },
+]

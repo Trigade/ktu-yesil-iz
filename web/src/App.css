@@ -118,3 +118,34 @@ main { position: relative; flex: 1; min-height: 0; }
 .bildirim p { margin: 4px 0; }
 .bildirim img { width: 100%; max-height: 200px; object-fit: cover; border-radius: 10px; margin: 6px 0; }
 .bildirim .satir { justify-content: space-between; }
+
+/* Faz 3: puanlar, lig, yarışma, etiketler */
+.pencere h3 { margin: 18px 0 8px; font-size: 15px; }
+.pencere select { padding: 10px 12px; border: 1px solid var(--cizgi); border-radius: 10px; font: inherit; font-size: 16px; background: #fff; }
+.pencere .satir select { flex: 1; min-width: 0; }
+.dogru { color: var(--yesil); font-size: 13px; font-weight: 600; }
+.istatistik { display: flex; gap: 12px; margin-bottom: 8px; }
+.istatistik div { flex: 1; display: flex; flex-direction: column; padding: 12px; border-radius: 12px; background: #eef6ee; }
+.istatistik strong { font-size: 28px; color: var(--yesil-koyu); }
+.istatistik span { font-size: 13px; color: var(--soluk); }
+.rozetler { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
+.rozetler li { display: flex; flex-direction: column; gap: 2px; padding: 10px; border: 1px dashed var(--cizgi); border-radius: 12px; color: var(--soluk); font-size: 12px; }
+.rozetler li strong { font-size: 14px; }
+.rozetler li.kazanildi { border: 1px solid var(--yesil); background: #eef6ee; color: var(--yazi); }
+.rozetler li.kazanildi strong { color: var(--yesil-koyu); }
+.lig { margin: 0; padding-left: 24px; }
+.lig li { padding: 6px 0; border-bottom: 1px solid var(--cizgi); }
+.lig li span:first-child { display: inline-block; min-width: 55%; }
+.lig li strong { display: inline-block; min-width: 3em; }
+.etiketler { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 12px; }
+.etiketler figure { margin: 0; padding: 10px; border: 1px solid var(--cizgi); border-radius: 12px; text-align: center; break-inside: avoid; }
+.etiketler img { width: 100%; }
+.etiketler figcaption { display: flex; flex-direction: column; font-size: 13px; }
+
+@media print {
+  body * { visibility: hidden; }
+  .etiketler, .etiketler * { visibility: visible; }
+  .etiketler { position: absolute; inset: 0 auto auto 0; width: 100%; grid-template-columns: repeat(3, 1fr); }
+  .modal { position: static; background: none; }
+  .pencere { max-height: none; overflow: visible; }
+}

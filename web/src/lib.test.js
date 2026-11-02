@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { normalize, araRehber, mesafe, enYakin } from './lib.js'
+import { normalize, araRehber, mesafe, enYakin, ROZETLER } from './lib.js'
 
 test('normalize Türkçe karakterleri ve büyük harfi eşitler', () => {
   assert.equal(normalize('Cips POŞETİ'), 'cips poseti')
@@ -23,4 +23,18 @@ test('enYakin en kısa mesafeli kutuyu seçer', () => {
   const kutular = [{ id: 'uzak', konum: { lat: 41.01, lon: 39.77 } }, { id: 'yakin', konum: { lat: 41.001, lon: 39.77 } }]
   assert.equal(enYakin(kutular, { lat: 41, lon: 39.77 }).kutu.id, 'yakin')
   assert.equal(enYakin([], { lat: 41, lon: 39.77 }), null)
+})
+
+test('rozetler puan kayıtlarından hesaplanır', () => {
+  const kazanilan = (p) => ROZETLER.filter((r) => r.kazanildi(p)).map((r) => r.ad)
+  assert.deepEqual(kazanilan([]), [])
+  const ayniKutu = Array.from({ length: 5 }, () => ({ tur: 'qr', kutu: 'a', puan: 5 }))
+  assert.deepEqual(kazanilan(ayniKutu), ['İlk Adım']) // aynı kutu 5 kez Kaşif saymaz
+  const p = [
+    ...['a', 'b', 'c', 'd', 'e'].map((kutu) => ({ tur: 'qr', kutu, puan: 5 })),
+    ...Array.from({ length: 3 }, () => ({ tur: 'bildirim', puan: 10 })),
+    { tur: 'bilgi', puan: 10 },
+    { tur: 'bilgi', puan: 40 },
+  ]
+  assert.deepEqual(kazanilan(p), ['İlk Adım', 'Kaşif', 'Gözcü', 'Bilge', 'Yeşil 100'])
 })

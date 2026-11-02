@@ -6,10 +6,18 @@ import { pb } from './pb.js'
 import Giris from './Giris.jsx'
 import Bildirim from './Bildirim.jsx'
 import Gorevli from './Gorevli.jsx'
+import Okut from './Okut.jsx'
+import Puan from './Puan.jsx'
+import Quiz from './Quiz.jsx'
+import Etiketler from './Etiketler.jsx'
 import './App.css'
 
 const MERKEZ = [40.9955, 39.7745]
 const KUTU_TURLERI = Object.keys(TURLER).filter((t) => t !== 'genel')
+
+// Kutudaki QR etiketi uygulamayı ?qr=<kod> ile açar; kodu al ve adres çubuğundan temizle
+const QR_KOD = new URLSearchParams(location.search).get('qr')
+if (QR_KOD) history.replaceState(null, '', location.pathname)
 
 function Odak({ hedef }) {
   const map = useMap()
@@ -37,7 +45,7 @@ export default function App() {
   const [konum, setKonum] = useState(null)
   const [konumDurum, setKonumDurum] = useState('')
   const [kullanici, setKullanici] = useState(pb.authStore.record)
-  const [pencere, setPencere] = useState(null) // 'giris' | 'bildirim' | 'gorevli'
+  const [pencere, setPencere] = useState(QR_KOD ? 'okut' : null) // giris | bildirim | gorevli | okut | puan | quiz | etiket
   const [giristenSonra, setGiristenSonra] = useState(null)
 
   useEffect(() => {
@@ -109,6 +117,7 @@ export default function App() {
         />
         <div className="hesap">
           {kullanici?.rol === 'gorevli' && <button onClick={() => setPencere('gorevli')}>Bildirimler</button>}
+          <button onClick={() => setPencere('puan')}>Puanlar</button>
           {kullanici ? (
             <button onClick={() => pb.authStore.clear()}>Çıkış</button>
           ) : (
@@ -237,8 +246,26 @@ export default function App() {
             setFiltre(null)
             setSecili({ kutu })
           }}
+          etiketAc={() => setPencere('etiket')}
         />
       )}
+      {pencere === 'okut' &&
+        // oturum yoksa (veya açılışta süresi dolmuş çıktıysa) önce giriş
+        (kullanici ? (
+          <Okut kod={QR_KOD} kapat={() => setPencere(null)} />
+        ) : (
+          <Giris kapat={() => setPencere(null)} tamam={() => setPencere('okut')} />
+        ))}
+      {pencere === 'puan' && (
+        <Puan
+          kullanici={kullanici}
+          kapat={() => setPencere(null)}
+          girisAc={() => girisAc('puan')}
+          quizAc={() => setPencere('quiz')}
+        />
+      )}
+      {pencere === 'quiz' && <Quiz kapat={() => setPencere('puan')} />}
+      {pencere === 'etiket' && <Etiketler kapat={() => setPencere('gorevli')} />}
     </div>
   )
 }
