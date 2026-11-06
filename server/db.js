@@ -18,14 +18,14 @@ db.pool.on('connection', (c) => c.query("SET time_zone = '+00:00'"))
 const TABLOLAR = [
   `CREATE TABLE IF NOT EXISTS kullanicilar (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    email VARCHAR(190) NOT NULL UNIQUE,
+    email VARCHAR(190) CHARACTER SET ascii COLLATE ascii_bin NOT NULL UNIQUE,
     fakulte VARCHAR(40) NOT NULL DEFAULT '',
     kvkk_onay DATETIME NOT NULL,
     created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
   )`,
   `CREATE TABLE IF NOT EXISTS giris_kodlari (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    email VARCHAR(190) NOT NULL,
+    email VARCHAR(190) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     kod_hash CHAR(64) NOT NULL,
     kvkk TINYINT(1) NOT NULL DEFAULT 0,
     deneme INT NOT NULL DEFAULT 0,

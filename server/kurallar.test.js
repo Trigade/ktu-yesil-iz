@@ -9,6 +9,8 @@ test('yalnızca KTÜ e-postaları kabul edilir', () => {
   assert.equal(ktuEpostasi('a@ktu.edu.tr.evil.com'), null)
   assert.equal(ktuEpostasi('a@b@ktu.edu.tr'), null)
   assert.equal(ktuEpostasi('@ktu.edu.tr'), null)
+  assert.equal(ktuEpostasi('alé@ktu.edu.tr'), null, 'ASCII dışı harf yok')
+  assert.equal(ktuEpostasi('ali veli@ktu.edu.tr'), null)
 })
 
 test('Türkiye günü, haftası ve ayı UTC+3 ile hesaplanır', () => {

@@ -14,7 +14,8 @@ const ALAN_ADLARI = ['ogr.ktu.edu.tr', 'ktu.edu.tr']
 export function ktuEpostasi(email) {
   const e = String(email || '').trim().toLowerCase()
   const [ad, alan, fazla] = e.split('@')
-  return ad && !fazla && ALAN_ADLARI.includes(alan) && e.length <= 190 ? e : null
+  // yalnızca ASCII: veritabanında "é" ile "e" gibi harfler aynı hesap sayılmasın
+  return /^[a-z0-9._%+-]+$/.test(ad || '') && fazla === undefined && ALAN_ADLARI.includes(alan) && e.length <= 190 ? e : null
 }
 
 export function gorevliMi(email) {

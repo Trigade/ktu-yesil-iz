@@ -34,11 +34,11 @@ export function gorevliGerekli(req, _res, next) {
 
 // shortcut: bellekte IP sayacı, sunucu yeniden başlayınca sıfırlanır; çok süreçli çalışırsa veritabanına taşı
 const ipSayac = new Map()
-function ipSiniri(ip) {
+function ipSiniri(ip, enFazla = 30) {
   const simdi = Date.now()
   const kayit = ipSayac.get(ip)
   if (!kayit || simdi - kayit.bas > 3600 * 1000) return void ipSayac.set(ip, { bas: simdi, n: 1 })
-  if (++kayit.n > 20) throw new Hata(429, 'Çok fazla deneme. Bir saat sonra tekrar deneyin.')
+  if (++kayit.n > enFazla) throw new Hata(429, 'Çok fazla deneme. Bir saat sonra tekrar deneyin.')
 }
 
 export const giris = Router()
@@ -46,7 +46,7 @@ export const giris = Router()
 giris.post('/api/giris/kod', async (req, res) => {
   const email = ktuEpostasi(req.body?.email)
   if (!email) throw new Hata(400, 'Yalnızca @ogr.ktu.edu.tr veya @ktu.edu.tr adresleriyle giriş yapılabilir.')
-  ipSiniri(req.ip)
+  ipSiniri(`kod:${req.ip}`)
 
   const [[{ n }]] = await db.query('SELECT COUNT(*) n FROM giris_kodlari WHERE email = ? AND created > NOW() - INTERVAL 1 HOUR', [email])
   if (n >= SINIR.kodSaatlik) throw new Hata(429, 'Çok fazla kod istendi. Bir saat sonra tekrar deneyin.')
@@ -72,19 +72,19 @@ giris.post('/api/giris/dogrula', async (req, res) => {
   const kod = String(req.body?.kod || '').trim()
   const yanlis = new Hata(400, 'Kod hatalı veya süresi dolmuş.')
   if (!email) throw yanlis
+  ipSiniri(`dogrula:${req.ip}`)
 
   const [[k]] = await db.query('SELECT * FROM giris_kodlari WHERE email = ? AND son > NOW() ORDER BY id DESC LIMIT 1', [email])
-  if (!k || k.deneme >= SINIR.kodDeneme) throw yanlis
-  if (!timingSafeEqual(Buffer.from(ozet(kod)), Buffer.from(k.kod_hash))) {
-    await db.query('UPDATE giris_kodlari SET deneme = deneme + 1 WHERE id = ?', [k.id])
-    throw yanlis
-  }
+  if (!k) throw yanlis
+  // Deneme hakkı karşılaştırmadan önce atomik düşülür: aynı anda gönderilen tahminler sınırı aşamaz
+  const [hak] = await db.query('UPDATE giris_kodlari SET deneme = deneme + 1 WHERE id = ? AND deneme < ?', [k.id, SINIR.kodDeneme])
+  if (!hak.affectedRows || !timingSafeEqual(Buffer.from(ozet(kod)), Buffer.from(k.kod_hash))) throw yanlis
   await db.query('DELETE FROM giris_kodlari WHERE email = ?', [email])
 
   // Hesap yalnızca kod doğrulanınca açılır; KVKK onayı ilk kod isteğinde alınmıştı
   if (k.kvkk) await db.query('INSERT IGNORE INTO kullanicilar (email, kvkk_onay) VALUES (?, NOW())', [email])
   const [[kullanici]] = await db.query('SELECT id, email, fakulte FROM kullanicilar WHERE email = ?', [email])
-  if (!kullanici) throw yanlis
+  if (kullanici?.email !== email) throw yanlis
 
   const token = randomBytes(32).toString('hex')
   await db.query(`INSERT INTO oturumlar (token_hash, kullanici_id, son) VALUES (?, ?, NOW() + INTERVAL ${OTURUM_GUN} DAY)`, [

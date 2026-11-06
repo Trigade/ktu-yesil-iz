@@ -65,6 +65,16 @@ test('API kuralları', async (t) => {
     const gercek = gidenler.at(-1).text.match(/kodunuz: (\d+)/)[1]
     const kilitli = await istek('/api/giris/dogrula', { method: 'POST', body: { email: 'kod@ogr.ktu.edu.tr', kod: gercek } })
     assert.equal(kilitli.s, 400, '5 yanlış denemeden sonra doğru kod da kabul edilmez')
+    // aynı anda gönderilen tahminler de 5 hakkı aşamaz
+    await istek('/api/giris/kod', { method: 'POST', body: { email: 'paralel@ogr.ktu.edu.tr', kvkk: true } })
+    const paralelKod = gidenler.at(-1).text.match(/kodunuz: (\d+)/)[1]
+    const yanlisKod = paralelKod === '000000' ? '111111' : '000000'
+    await Promise.all(Array.from({ length: 10 }, () => istek('/api/giris/dogrula', { method: 'POST', body: { email: 'paralel@ogr.ktu.edu.tr', kod: yanlisKod } })))
+    const [[{ deneme }]] = await db.query("SELECT deneme FROM giris_kodlari WHERE email = 'paralel@ogr.ktu.edu.tr'")
+    assert.equal(deneme, 5)
+    assert.equal((await istek('/api/giris/dogrula', { method: 'POST', body: { email: 'paralel@ogr.ktu.edu.tr', kod: paralelKod } })).s, 400)
+    assert.equal((await istek('/api/giris/kod', { method: 'POST', body: { email: 'alé@ktu.edu.tr', kvkk: true } })).s, 400, 'ASCII dışı e-posta')
+
     const [[{ n }]] = await db.query("SELECT COUNT(*) n FROM kullanicilar WHERE email = 'kod@ogr.ktu.edu.tr'")
     assert.equal(n, 0, 'kod doğrulanmadan hesap açılmaz')
 
