@@ -11,7 +11,8 @@
     "start": "node --env-file-if-exists=.env server/index.js",
     "test": "node --test web/src/lib.test.js server/kurallar.test.js",
     "test:api": "node --env-file-if-exists=.env --test server/api.test.js",
-    "ornek-veri": "node --env-file-if-exists=.env server/ornek-veri.js"
+    "ornek-veri": "node --env-file-if-exists=.env server/ornek-veri.js",
+    "postinstall": "vite build web"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^6.2.1",
