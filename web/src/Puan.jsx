@@ -1,42 +1,49 @@
 import { useEffect, useState } from 'react'
-import { pb, hataMesaji } from './pb.js'
+import { api, tokenAyarla } from './api.js'
 import Pencere from './Pencere.jsx'
 import { FAKULTELER, ROZETLER } from './lib.js'
 
-export default function Puan({ kullanici, kapat, girisAc, quizAc }) {
+export default function Puan({ kullanici, kullaniciGuncelle, kapat, girisAc, quizAc }) {
   const [lig, setLig] = useState([])
-  const [puanlar, setPuanlar] = useState([])
+  const [ben, setBen] = useState({ puanlar: [], buAy: 0 })
   const [fakulte, setFakulte] = useState('')
   const [hata, setHata] = useState('')
-  // "2026-11": lig gibi UTC ayına göre
-  const [ay] = useState(() => new Date().toISOString().slice(0, 7))
 
   useEffect(() => {
-    pb.collection('lig')
-      .getFullList({ sort: '-puan' })
+    api('/api/lig')
       .then(setLig)
       .catch(() => setHata('Lig yüklenemedi.'))
   }, [])
 
   useEffect(() => {
     if (!kullanici) return
-    pb.collection('puanlar')
-      .getFullList({ sort: '-created' })
-      .then(setPuanlar)
+    api('/api/ben')
+      .then(setBen)
       .catch(() => setHata('Puanlar yüklenemedi.'))
   }, [kullanici])
 
   async function fakulteKaydet() {
     try {
-      // SDK oturumdaki kaydı da günceller
-      await pb.collection('users').update(kullanici.id, { fakulte })
+      kullaniciGuncelle(await api('/api/ben', { method: 'PATCH', body: { fakulte } }))
     } catch (err) {
-      setHata(hataMesaji(err, 'Fakülte kaydedilemedi.'))
+      setHata(err.message)
     }
   }
 
+  async function hesabiSil() {
+    if (!confirm('Hesabınız, bildirimleriniz ve puanlarınız kalıcı olarak silinecek. Emin misiniz?')) return
+    try {
+      await api('/api/ben', { method: 'DELETE' })
+      tokenAyarla(null)
+      kullaniciGuncelle(null)
+      kapat()
+    } catch (err) {
+      setHata(err.message)
+    }
+  }
+
+  const { puanlar, buAy } = ben
   const toplam = puanlar.reduce((t, p) => t + p.puan, 0)
-  const buAy = puanlar.filter((p) => p.created.startsWith(ay)).reduce((t, p) => t + p.puan, 0)
 
   return (
     <Pencere baslik="Puanlar ve fakülte ligi" kapat={kapat}>
@@ -109,6 +116,11 @@ export default function Puan({ kullanici, kapat, girisAc, quizAc }) {
         Puan nasıl kazanılır: kutudaki QR'ı okut (5, günde en çok 3 kutu), onaylanan sorun bildirimi (10), haftalık bilgi
         yarışması (doğru başına 2).
       </p>
+      {kullanici && (
+        <button className="link" onClick={hesabiSil}>
+          Hesabımı ve verilerimi sil
+        </button>
+      )}
     </Pencere>
   )
 }

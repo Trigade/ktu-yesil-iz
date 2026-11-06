@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { pb, hataMesaji } from './pb.js'
+import { api } from './api.js'
 import Pencere from './Pencere.jsx'
 import { TURLER } from './lib.js'
 
@@ -11,7 +11,7 @@ export default function Quiz({ kapat }) {
   const [bekle, setBekle] = useState(false)
 
   useEffect(() => {
-    pb.send('/api/yesiliz/quiz', {})
+    api('/api/quiz')
       .then(setSorular)
       .catch(() => setHata('Sorular yüklenemedi.'))
   }, [])
@@ -21,9 +21,9 @@ export default function Quiz({ kapat }) {
     setHata('')
     setBekle(true)
     try {
-      setSonuc(await pb.send('/api/yesiliz/quiz', { method: 'POST', body: { cevaplar } }))
+      setSonuc(await api('/api/quiz', { method: 'POST', body: { cevaplar } }))
     } catch (err) {
-      setHata(hataMesaji(err, 'Cevaplar gönderilemedi.'))
+      setHata(err.message)
     } finally {
       setBekle(false)
     }

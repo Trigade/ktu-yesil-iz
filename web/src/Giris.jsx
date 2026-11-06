@@ -1,15 +1,15 @@
 import { useState } from 'react'
-import { pb } from './pb.js'
+import { api, tokenAyarla } from './api.js'
 import Pencere from './Pencere.jsx'
 
 // TASLAK: üniversitenin KVKK/hukuk birimi onaylamadan yayına alınmamalı.
-const AYDINLATMA = `KTÜ Yeşil İz uygulaması, kutu bildirimi ve puan sistemi için yalnızca KTÜ e-posta adresinizi, gönderdiğiniz bildirimleri (kutu, sorun türü, açıklama, isteğe bağlı fotoğraf) ve onay tarihinizi işler. Kazandığınız puanlar kaynağı ve tarihiyle kaydedilir. Fakültenizi seçerseniz fakülte ligi için fakülteniz de işlenir; ligde yalnızca fakülte toplamları gösterilir. "En yakın kutu" için konumunuz sunucuya gönderilmez. Kutu QR kodu okuttuğunuzda konumunuz yalnızca kutuya yakınlığınızı o an doğrulamak için sunucuya gönderilir ve kaydedilmez. Bildirim fotoğrafları 30 gün sonra otomatik silinir. Verileriniz yalnızca kampüs atık yönetimi amacıyla kullanılır ve üçüncü kişilerle paylaşılmaz. Hesabınızın ve verilerinizin silinmesini proje ekibinden talep edebilirsiniz.`
+const AYDINLATMA = `KTÜ Yeşil İz uygulaması, kutu bildirimi ve puan sistemi için yalnızca KTÜ e-posta adresinizi, gönderdiğiniz bildirimleri (kutu, sorun türü, açıklama, isteğe bağlı fotoğraf) ve onay tarihinizi işler. Kazandığınız puanlar kaynağı ve tarihiyle kaydedilir. Fakültenizi seçerseniz fakülte ligi için fakülteniz de işlenir; ligde yalnızca fakülte toplamları gösterilir. "En yakın kutu" için konumunuz sunucuya gönderilmez. Kutu QR kodu okuttuğunuzda konumunuz yalnızca kutuya yakınlığınızı o an doğrulamak için sunucuya gönderilir ve kaydedilmez. Bildirim fotoğrafları 30 gün sonra otomatik silinir. Verileriniz yalnızca kampüs atık yönetimi amacıyla kullanılır, üçüncü kişilerle paylaşılmaz ve barındırma hizmeti sağlayıcısının (Hostinger, [SUNUCU ÜLKESİ]) sunucularında saklanır. Hesabınızı ve tüm verilerinizi "Puanlar" ekranından istediğiniz zaman silebilirsiniz.`
 
 export default function Giris({ kapat, tamam }) {
   const [eposta, setEposta] = useState('')
   const [onay, setOnay] = useState(false)
   const [metinAcik, setMetinAcik] = useState(false)
-  const [otpId, setOtpId] = useState(null)
+  const [kodGitti, setKodGitti] = useState(false)
   const [kod, setKod] = useState('')
   const [hata, setHata] = useState('')
   const [bekle, setBekle] = useState(false)
@@ -18,24 +18,11 @@ export default function Giris({ kapat, tamam }) {
     e.preventDefault()
     setHata('')
     setBekle(true)
-    const email = eposta.trim().toLocaleLowerCase('tr')
     try {
-      // Şifre kullanılmıyor (giriş e-posta koduyla), ama PocketBase kayıtta istiyor.
-      const sifre = crypto.randomUUID()
-      await pb
-        .collection('users')
-        .create({ email, password: sifre, passwordConfirm: sifre, kvkk_onay: new Date().toISOString() })
-        .catch((err) => {
-          if (err.response?.data?.email?.code !== 'validation_not_unique') throw err
-        })
-      const res = await pb.collection('users').requestOTP(email)
-      setOtpId(res.otpId)
+      await api('/api/giris/kod', { method: 'POST', body: { email: eposta, kvkk: onay } })
+      setKodGitti(true)
     } catch (err) {
-      setHata(
-        err.response?.data?.email?.code === 'validation_email_domain_not_allowed'
-          ? 'Yalnızca @ogr.ktu.edu.tr veya @ktu.edu.tr adresleriyle giriş yapılabilir.'
-          : 'Kod gönderilemedi, tekrar deneyin.',
-      )
+      setHata(err.message)
     } finally {
       setBekle(false)
     }
@@ -46,10 +33,11 @@ export default function Giris({ kapat, tamam }) {
     setHata('')
     setBekle(true)
     try {
-      await pb.collection('users').authWithOTP(otpId, kod.trim())
-      tamam()
-    } catch {
-      setHata('Kod hatalı veya süresi dolmuş.')
+      const r = await api('/api/giris/dogrula', { method: 'POST', body: { email: eposta, kod } })
+      tokenAyarla(r.token)
+      tamam(r.kullanici)
+    } catch (err) {
+      setHata(err.message)
     } finally {
       setBekle(false)
     }
@@ -57,7 +45,7 @@ export default function Giris({ kapat, tamam }) {
 
   return (
     <Pencere baslik="Giriş yap" kapat={kapat}>
-      {!otpId ? (
+      {!kodGitti ? (
         <form onSubmit={kodGonder}>
           <label>
             KTÜ e-posta adresiniz
@@ -109,7 +97,7 @@ export default function Giris({ kapat, tamam }) {
           <button className="birincil" disabled={bekle}>
             {bekle ? 'Kontrol ediliyor…' : 'Giriş yap'}
           </button>
-          <button type="button" className="link" onClick={() => setOtpId(null)}>
+          <button type="button" className="link" onClick={() => setKodGitti(false)}>
             Farklı e-posta kullan
           </button>
         </form>

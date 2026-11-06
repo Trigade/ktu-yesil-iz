@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { pb, hataMesaji } from './pb.js'
+import { api } from './api.js'
 import Pencere from './Pencere.jsx'
 
 // Kutudaki QR etiketi uygulamayı ?qr=<kod> ile açar; puan için kutuya yakınlık sunucuda kontrol edilir.
@@ -16,10 +16,10 @@ export default function Okut({ kod, kapat }) {
       async ({ coords }) => {
         try {
           const body = { kod, lat: coords.latitude, lon: coords.longitude, dogruluk: coords.accuracy }
-          setSonuc(await pb.send('/api/yesiliz/qr', { method: 'POST', body }))
+          setSonuc(await api('/api/qr', { method: 'POST', body }))
           setDurum('')
         } catch (err) {
-          setDurum(hataMesaji(err, 'Puan alınamadı, tekrar deneyin.'))
+          setDurum(err.message)
         } finally {
           setBekle(false)
         }

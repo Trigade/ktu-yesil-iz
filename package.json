@@ -1,0 +1,37 @@
+{
+  "name": "ktu-yesil-iz",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite web",
+    "build": "vite build web",
+    "lint": "oxlint",
+    "sunucu": "node --watch --env-file-if-exists=.env server/index.js",
+    "start": "node --env-file-if-exists=.env server/index.js",
+    "test": "node --test web/src/lib.test.js server/kurallar.test.js",
+    "test:api": "node --env-file-if-exists=.env --test server/api.test.js",
+    "ornek-veri": "node --env-file-if-exists=.env server/ornek-veri.js"
+  },
+  "dependencies": {
+    "@vitejs/plugin-react": "^6.2.1",
+    "express": "^5.3.0",
+    "leaflet": "^1.9.4",
+    "multer": "^2.5.0",
+    "mysql2": "^3.24.6",
+    "nodemailer": "^10.3.1",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-leaflet": "^5.0.0",
+    "vite": "^8.3.6"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "oxlint": "^1.89.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

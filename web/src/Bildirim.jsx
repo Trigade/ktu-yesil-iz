@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { pb, hataMesaji } from './pb.js'
+import { api } from './api.js'
 import Pencere from './Pencere.jsx'
 import { SORUNLAR } from './lib.js'
 
@@ -28,12 +28,15 @@ export default function Bildirim({ kutu, kapat }) {
     setHata('')
     setBekle(true)
     try {
-      const veri = { kutu: kutu.id, kullanici: pb.authStore.record.id, tur, aciklama: aciklama.trim() }
-      if (foto) veri.foto = await kucult(foto)
-      await pb.collection('bildirimler').create(veri)
+      const form = new FormData()
+      form.set('kutu', kutu.id)
+      form.set('tur', tur)
+      form.set('aciklama', aciklama.trim())
+      if (foto) form.set('foto', await kucult(foto))
+      await api('/api/bildirimler', { method: 'POST', form })
       setBitti(true)
     } catch (err) {
-      setHata(hataMesaji(err, 'Bildirim gönderilemedi, tekrar deneyin.'))
+      setHata(err.message)
     } finally {
       setBekle(false)
     }

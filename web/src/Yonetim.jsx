@@ -1,0 +1,175 @@
+import { useEffect, useState } from 'react'
+import { api } from './api.js'
+import Pencere from './Pencere.jsx'
+import { TURLER } from './lib.js'
+
+const KUTU_TURLERI = Object.keys(TURLER).filter((t) => t !== 'genel')
+const BOS = {
+  kutular: { ad: '', konum: '', turler: [], tarif: '', pasif: false },
+  rehber: { ad: '', es_anlamlilar: '', kutu: 'genel', gerekce: '', kaynak: '', dogrulandi: false },
+}
+
+// Google Haritalar'dan kopyalanan "40.9953, 39.7745" → { lat, lon }
+function konumOku(s) {
+  const [lat, lon, fazla] = s.split(/[,\s]+/).filter(Boolean).map(Number)
+  return fazla === undefined && Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null
+}
+
+export default function Yonetim({ tur, kapat }) {
+  const [liste, setListe] = useState([])
+  const [form, setForm] = useState(null) // { id?, ...alanlar }
+  const [hata, setHata] = useState('')
+  const [yenile, setYenile] = useState(0)
+  const kutuMu = tur === 'kutular'
+
+  useEffect(() => {
+    api(kutuMu ? '/api/yonetim/kutular' : '/api/rehber')
+      .then(setListe)
+      .catch(() => setHata('Liste yüklenemedi.'))
+  }, [kutuMu, yenile])
+
+  function duzenle(k) {
+    setHata('')
+    setForm(kutuMu && k.id ? { ...k, konum: `${k.konum.lat}, ${k.konum.lon}`, yeniQr: false } : { ...k })
+  }
+
+  async function kaydet(e) {
+    e.preventDefault()
+    setHata('')
+    let body = form
+    if (kutuMu) {
+      const konum = konumOku(form.konum)
+      if (!konum) return setHata('Konumu Google Haritalar’dan kopyalandığı gibi yapıştırın: 40.9953, 39.7745')
+      body = { ...form, ...konum }
+    }
+    try {
+      const yol = `/api/yonetim/${tur}${form.id ? `/${form.id}` : ''}`
+      await api(yol, { method: form.id ? 'PATCH' : 'POST', body })
+      setForm(null)
+      setYenile((n) => n + 1)
+    } catch (err) {
+      setHata(err.message)
+    }
+  }
+
+  async function sil() {
+    if (!confirm(`"${form.ad}" rehberden silinsin mi?`)) return
+    try {
+      await api(`/api/yonetim/rehber/${form.id}`, { method: 'DELETE' })
+      setForm(null)
+      setYenile((n) => n + 1)
+    } catch (err) {
+      setHata(err.message)
+    }
+  }
+
+  const alan = (ad) => ({ value: form[ad], onChange: (e) => setForm({ ...form, [ad]: e.target.value }) })
+  const isaret = (ad) => ({ checked: form[ad], onChange: (e) => setForm({ ...form, [ad]: e.target.checked }) })
+
+  if (form) {
+    return (
+      <Pencere baslik={form.id ? `Düzenle: ${form.ad}` : kutuMu ? 'Yeni kutu' : 'Yeni rehber kaydı'} kapat={() => setForm(null)}>
+        <form onSubmit={kaydet}>
+          <label>
+            Ad
+            <input required maxLength={120} {...alan('ad')} />
+          </label>
+          {kutuMu ? (
+            <>
+              <label>
+                Konum (Google Haritalar → kutunun yerine sağ tık → en üstteki sayılar)
+                <input required placeholder="40.9953, 39.7745" {...alan('konum')} />
+              </label>
+              <fieldset>
+                <legend>Türler</legend>
+                {KUTU_TURLERI.map((t) => (
+                  <label key={t} className="secenek">
+                    <input
+                      type="checkbox"
+                      checked={form.turler.includes(t)}
+                      onChange={(e) =>
+                        setForm({ ...form, turler: e.target.checked ? [...form.turler, t] : form.turler.filter((x) => x !== t) })
+                      }
+                    />
+                    {TURLER[t].ad}
+                  </label>
+                ))}
+              </fieldset>
+              <label>
+                Tarif (ör. Fen Fakültesi A Blok girişi, merdiven yanı)
+                <input maxLength={500} {...alan('tarif')} />
+              </label>
+              <label className="secenek">
+                <input type="checkbox" {...isaret('pasif')} />
+                Pasif (kutu kaldırıldı; haritada görünmez)
+              </label>
+              {form.id && (
+                <label className="secenek">
+                  <input type="checkbox" {...isaret('yeniQr')} />
+                  QR kodunu yenile (eski etiket çalışmaz, yenisini basın)
+                </label>
+              )}
+            </>
+          ) : (
+            <>
+              <label>
+                Eş anlamlılar (virgülle; arama bunlarda da çalışır)
+                <input maxLength={500} {...alan('es_anlamlilar')} />
+              </label>
+              <label>
+                Hangi kutu?
+                <select {...alan('kutu')}>
+                  {Object.entries(TURLER).map(([t, { ad }]) => (
+                    <option key={t} value={t}>
+                      {ad}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Gerekçe
+                <textarea rows={3} maxLength={1000} {...alan('gerekce')} />
+              </label>
+              <label>
+                Kaynak
+                <input maxLength={500} {...alan('kaynak')} />
+              </label>
+              <label className="secenek">
+                <input type="checkbox" {...isaret('dogrulandi')} />
+                Biyoloji ekibi doğruladı (yarışmada sorulur)
+              </label>
+            </>
+          )}
+          {hata && <p className="hata">{hata}</p>}
+          <button className="birincil">Kaydet</button>
+          {form.id && !kutuMu && (
+            <button type="button" className="link" onClick={sil}>
+              Bu kaydı sil
+            </button>
+          )}
+        </form>
+      </Pencere>
+    )
+  }
+
+  return (
+    <Pencere baslik={kutuMu ? 'Kutular' : 'Rehber'} kapat={kapat}>
+      <button className="birincil" onClick={() => duzenle(BOS[tur])}>
+        {kutuMu ? 'Yeni kutu ekle' : 'Yeni kayıt ekle'}
+      </button>
+      {hata && <p className="hata">{hata}</p>}
+      <ul className="yonetim-liste">
+        {liste.map((k) => (
+          <li key={k.id}>
+            <button className="link" onClick={() => duzenle(k)}>
+              {k.ad}
+            </button>
+            <span className="kaynak">
+              {kutuMu ? (k.pasif ? 'pasif' : k.turler.map((t) => TURLER[t].ad).join(', ')) : `${TURLER[k.kutu].ad}${k.dogrulandi ? '' : ' · doğrulanmadı'}`}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Pencere>
+  )
+}

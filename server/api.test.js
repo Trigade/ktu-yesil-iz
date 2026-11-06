@@ -1,0 +1,170 @@
+// Uçtan uca API testi: ayrı bir test veritabanını sıfırdan kurar. Çalıştırma: npm run test:api (MySQL açık olmalı)
+import { test, before, after } from 'node:test'
+import assert from 'node:assert/strict'
+import mysql from 'mysql2/promise'
+
+const TEST_DB = `${process.env.DB_NAME || 'yesiliz'}_test`
+const kok = await mysql.createConnection({
+  host: process.env.DB_HOST || '127.0.0.1',
+  port: Number(process.env.DB_PORT || 3306),
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+})
+await kok.query(`DROP DATABASE IF EXISTS \`${TEST_DB}\``)
+await kok.query(`CREATE DATABASE \`${TEST_DB}\` CHARACTER SET utf8mb4`)
+process.env.DB_NAME = TEST_DB
+process.env.GOREVLILER = 'gorevli@ktu.edu.tr'
+delete process.env.SMTP_HOST
+
+const { app } = await import('./app.js')
+const { db, tablolariKur } = await import('./db.js')
+const { gidenler } = await import('./eposta.js')
+
+let sunucu, adres
+before(async () => {
+  await tablolariKur()
+  sunucu = app.listen(0)
+  adres = `http://127.0.0.1:${sunucu.address().port}`
+})
+after(async () => {
+  sunucu.close()
+  await db.end()
+  await kok.query(`DROP DATABASE \`${TEST_DB}\``)
+  await kok.end()
+})
+
+async function istek(yol, { method = 'GET', body, token, form } = {}) {
+  const headers = {}
+  if (token) headers.authorization = `Bearer ${token}`
+  if (body) headers['content-type'] = 'application/json'
+  const r = await fetch(adres + yol, { method, headers, body: form ?? (body && JSON.stringify(body)) })
+  const tip = r.headers.get('content-type') || ''
+  return { s: r.status, o: tip.includes('json') ? await r.json() : await r.arrayBuffer(), tip }
+}
+
+async function girisYap(email) {
+  assert.equal((await istek('/api/giris/kod', { method: 'POST', body: { email, kvkk: true } })).s, 200)
+  const kod = gidenler.at(-1).text.match(/kodunuz: (\d+)/)[1]
+  const { s, o } = await istek('/api/giris/dogrula', { method: 'POST', body: { email, kod } })
+  assert.equal(s, 200)
+  return o
+}
+
+const yakin = (k) => ({ lat: k.lat + 0.0001, lon: k.lon, dogruluk: 20 })
+
+test('API kuralları', async (t) => {
+  let ogr, gorevli, kutular
+  const qr = []
+
+  await t.test('giriş', async () => {
+    assert.equal((await istek('/api/giris/kod', { method: 'POST', body: { email: 'a@gmail.com', kvkk: true } })).s, 400)
+    const yeni = await istek('/api/giris/kod', { method: 'POST', body: { email: 'yeni@ogr.ktu.edu.tr' } })
+    assert.equal(yeni.s, 400, 'yeni hesap KVKK onayı olmadan açılamaz')
+    await istek('/api/giris/kod', { method: 'POST', body: { email: 'kod@ogr.ktu.edu.tr', kvkk: true } })
+    for (let i = 0; i < 5; i++) await istek('/api/giris/dogrula', { method: 'POST', body: { email: 'kod@ogr.ktu.edu.tr', kod: '000000' } })
+    const gercek = gidenler.at(-1).text.match(/kodunuz: (\d+)/)[1]
+    const kilitli = await istek('/api/giris/dogrula', { method: 'POST', body: { email: 'kod@ogr.ktu.edu.tr', kod: gercek } })
+    assert.equal(kilitli.s, 400, '5 yanlış denemeden sonra doğru kod da kabul edilmez')
+    const [[{ n }]] = await db.query("SELECT COUNT(*) n FROM kullanicilar WHERE email = 'kod@ogr.ktu.edu.tr'")
+    assert.equal(n, 0, 'kod doğrulanmadan hesap açılmaz')
+
+    ogr = await girisYap('ogrenci@ogr.ktu.edu.tr')
+    gorevli = await girisYap('gorevli@ktu.edu.tr')
+    assert.equal(ogr.kullanici.gorevli, false)
+    assert.equal(gorevli.kullanici.gorevli, true)
+    assert.equal((await istek('/api/ben', { token: 'yanlis' })).s, 401)
+  })
+
+  await t.test('yönetim: kutu ve rehber', async () => {
+    const kutu = { ad: 'Fen A Blok', lat: 40.9953, lon: 39.7745, turler: ['plastik', 'kagit'], tarif: 'Giriş' }
+    assert.equal((await istek('/api/yonetim/kutular', { method: 'POST', body: kutu, token: ogr.token })).s, 403)
+    assert.equal((await istek('/api/yonetim/kutular', { method: 'POST', body: { ...kutu, turler: ['uydurma'] }, token: gorevli.token })).s, 400)
+    for (let i = 0; i < 6; i++)
+      await istek('/api/yonetim/kutular', { method: 'POST', body: { ...kutu, ad: `Kutu ${i}`, lat: kutu.lat + i * 0.001 }, token: gorevli.token })
+    const { o } = await istek('/api/yonetim/kutular', { token: gorevli.token })
+    assert.equal(o.length, 6)
+    o.forEach((k) => qr.push(k.qr))
+    kutular = (await istek('/api/kutular')).o
+    assert.equal(kutular.length, 6)
+    assert.equal(kutular[0].qr, undefined, 'herkese açık listede QR kodu yok')
+
+    await istek(`/api/yonetim/kutular/${kutular[5].id}`, { method: 'PATCH', body: { ...kutu, pasif: true }, token: gorevli.token })
+    assert.equal((await istek('/api/kutular')).o.length, 5, 'pasif kutu haritada görünmez')
+
+    for (const ad of ['Pil', 'Cam şişe', 'Termal fiş'])
+      await istek('/api/yonetim/rehber', { method: 'POST', body: { ad, kutu: ad === 'Pil' ? 'pil' : 'genel', dogrulandi: true }, token: gorevli.token })
+    assert.equal((await istek('/api/rehber')).o.length, 3)
+  })
+
+  await t.test('QR puanı', async () => {
+    const k = (i) => kutular[i].konum
+    assert.equal((await istek('/api/qr', { method: 'POST', body: { kod: qr[0], ...yakin(k(0)) } })).s, 401)
+    assert.equal((await istek('/api/qr', { method: 'POST', body: { kod: 'yanlis', ...yakin(k(0)) }, token: ogr.token })).s, 404)
+    const uzak = await istek('/api/qr', { method: 'POST', body: { kod: qr[0], lat: k(0).lat + 0.01, lon: k(0).lon, dogruluk: 10 }, token: ogr.token })
+    assert.equal(uzak.s, 400)
+    assert.match(uzak.o.message, /yakın değilsiniz/)
+    assert.equal((await istek('/api/qr', { method: 'POST', body: { kod: qr[0], ...yakin(k(0)), dogruluk: 300 }, token: ogr.token })).s, 400)
+    const ok = await istek('/api/qr', { method: 'POST', body: { kod: qr[0], ...yakin(k(0)) }, token: ogr.token })
+    assert.deepEqual(ok.o, { puan: 5, kutu: 'Kutu 0', bugun: 1 })
+    assert.equal((await istek('/api/qr', { method: 'POST', body: { kod: qr[0], ...yakin(k(0)) }, token: ogr.token })).s, 400, 'aynı kutu aynı gün')
+    // aynı anda gelen istekler sınırı aşmamalı
+    const sonuclar = await Promise.all(
+      [1, 2, 3, 4].map((i) => istek('/api/qr', { method: 'POST', body: { kod: qr[i], ...yakin(k(i)) }, token: ogr.token })),
+    )
+    assert.equal(sonuclar.filter((r) => r.s === 200).length, 2, 'günde en çok 3 kutu')
+    assert.equal(sonuclar.filter((r) => r.s === 429).length, 2)
+  })
+
+  await t.test('fakülte ve lig', async () => {
+    assert.equal((await istek('/api/ben', { method: 'PATCH', body: { fakulte: 'uydurma' }, token: ogr.token })).s, 400)
+    assert.equal((await istek('/api/ben', { method: 'PATCH', body: { fakulte: 'fen' }, token: ogr.token })).s, 200)
+    assert.equal((await istek('/api/ben', { method: 'PATCH', body: { fakulte: 'tip' }, token: ogr.token })).s, 400, 'fakülte değiştirilemez')
+    assert.deepEqual((await istek('/api/lig')).o, [{ id: 'fen', puan: 15, kisi: 1 }])
+    const ben = (await istek('/api/ben', { token: ogr.token })).o
+    assert.equal(ben.puanlar.length, 3)
+    assert.equal(ben.buAy, 15)
+    assert.equal((await istek('/api/ben', { token: gorevli.token })).o.puanlar.length, 0, 'başkasının puanı görünmez')
+  })
+
+  await t.test('bildirim ve onay puanı', async () => {
+    const form = new FormData()
+    form.set('kutu', kutular[1].id)
+    form.set('tur', 'dolu')
+    form.set('foto', new Blob([Buffer.from('ffd8ffe0', 'hex')], { type: 'image/jpeg' }), 'foto.jpg')
+    assert.equal((await istek('/api/bildirimler', { method: 'POST', form, token: ogr.token })).s, 200)
+    assert.equal((await istek('/api/bildirimler', { method: 'POST', form, token: gorevli.token })).s, 400, 'bekleyen aynı sorun')
+    assert.equal((await istek('/api/bildirimler', { token: ogr.token })).s, 403)
+    const liste = (await istek('/api/bildirimler?durum=', { token: gorevli.token })).o
+    assert.equal(liste.length, 1)
+    assert.equal(liste[0].foto, true)
+    assert.equal((await istek(`/api/bildirimler/${liste[0].id}/foto`, { token: ogr.token })).s, 403, 'fotoğrafı yalnızca görevli görür')
+    const foto = await istek(`/api/bildirimler/${liste[0].id}/foto`, { token: gorevli.token })
+    assert.equal(foto.tip, 'image/jpeg')
+    assert.equal((await istek(`/api/bildirimler/${liste[0].id}`, { method: 'PATCH', body: { durum: 'onaylandi' }, token: ogr.token })).s, 403)
+    for (const durum of ['onaylandi', 'reddedildi', 'onaylandi'])
+      await istek(`/api/bildirimler/${liste[0].id}`, { method: 'PATCH', body: { durum }, token: gorevli.token })
+    const ben = (await istek('/api/ben', { token: ogr.token })).o
+    assert.deepEqual(ben.puanlar.filter((p) => p.tur === 'bildirim').map((p) => p.puan), [10], 'yeniden onay ikinci puan vermez')
+  })
+
+  await t.test('bilgi yarışması', async () => {
+    const sorular = (await istek('/api/quiz', { token: ogr.token })).o
+    assert.equal(sorular.length, 3)
+    assert.equal(sorular[0].kutu, undefined, 'cevap soruyla gelmez')
+    assert.equal((await istek('/api/quiz', { method: 'POST', body: { cevaplar: { [sorular[0].id]: 'pil' } }, token: ogr.token })).s, 400)
+    const cevaplar = Object.fromEntries(sorular.map((s) => [s.id, 'genel']))
+    const ilk = (await istek('/api/quiz', { method: 'POST', body: { cevaplar }, token: ogr.token })).o
+    assert.equal(ilk.dogru, 2)
+    assert.equal(ilk.puan, 4)
+    const ikinci = (await istek('/api/quiz', { method: 'POST', body: { cevaplar }, token: ogr.token })).o
+    assert.equal(ikinci.tekrar, true, 'haftada bir puan')
+    assert.equal(ikinci.puan, 0)
+  })
+
+  await t.test('hesap silme', async () => {
+    assert.equal((await istek('/api/ben', { method: 'DELETE', token: ogr.token })).s, 200)
+    assert.equal((await istek('/api/ben', { token: ogr.token })).s, 401)
+    const [[{ n }]] = await db.query('SELECT COUNT(*) n FROM puanlar')
+    assert.equal(n, 0, 'puanlar ve bildirimler de silinir')
+  })
+})

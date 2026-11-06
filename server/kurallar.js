@@ -1,0 +1,41 @@
+// Saf kurallar: veritabanı bilmez, test edilir (kurallar.test.js)
+
+export const PUAN = { qr: 5, bildirim: 10, bilgiDogru: 2 }
+export const SINIR = { qrMetre: 50, qrDogruluk: 100, qrGunluk: 3, bildirimGunluk: 10, kodSaatlik: 5, kodDeneme: 5 }
+export const TURLER = ['plastik', 'kagit', 'cam', 'metal', 'pil', 'e_atik']
+export const SORUNLAR = ['dolu', 'hasarli', 'etiket', 'diger']
+// TASLAK liste: web/src/lib.js → FAKULTELER ile aynı anahtarlar
+export const FAKULTELER = [
+  'dis_hekimligi', 'eczacilik', 'edebiyat', 'fen', 'iibf', 'ilahiyat', 'mimarlik',
+  'muhendislik', 'orman', 'saglik_bilimleri', 'tip', 'of_teknoloji', 'surmene_deniz', 'diger',
+]
+const ALAN_ADLARI = ['ogr.ktu.edu.tr', 'ktu.edu.tr']
+
+export function ktuEpostasi(email) {
+  const e = String(email || '').trim().toLowerCase()
+  const [ad, alan, fazla] = e.split('@')
+  return ad && !fazla && ALAN_ADLARI.includes(alan) && e.length <= 190 ? e : null
+}
+
+export function gorevliMi(email) {
+  return (process.env.GOREVLILER || '').toLowerCase().split(',').map((s) => s.trim()).includes(email)
+}
+
+// Türkiye saati (UTC+3, yaz saati yok) ile günün, haftanın (pazartesi) ve ayın başlangıcı; UTC Date döner
+const TR = 3 * 3600 * 1000
+function trGece(simdi) {
+  const d = new Date(simdi.getTime() + TR)
+  d.setUTCHours(0, 0, 0, 0)
+  return d
+}
+export const trGunBasi = (simdi = new Date()) => new Date(trGece(simdi).getTime() - TR)
+export function trHaftaBasi(simdi = new Date()) {
+  const d = trGece(simdi)
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7))
+  return new Date(d.getTime() - TR)
+}
+export function trAyBasi(simdi = new Date()) {
+  const d = trGece(simdi)
+  d.setUTCDate(1)
+  return new Date(d.getTime() - TR)
+}

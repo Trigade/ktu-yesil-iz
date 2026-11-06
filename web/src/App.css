@@ -18,7 +18,8 @@ header {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
   padding: 10px 16px; background: var(--yesil); color: #fff;
 }
-header h1 { margin: 0; font-size: 18px; white-space: nowrap; }
+header h1 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 18px; white-space: nowrap; }
+header .logo { width: 32px; height: 32px; }
 header input {
   flex: 1 1 240px; min-width: 0; padding: 10px 12px; border: 0; border-radius: 10px; font-size: 16px;
 }
@@ -149,3 +150,11 @@ main { position: relative; flex: 1; min-height: 0; }
   .modal { position: static; background: none; }
   .pencere { max-height: none; overflow: visible; }
 }
+
+/* Görevli: kutu ve rehber listesi */
+.yonetim-liste { margin: 12px 0 0; padding: 0; list-style: none; }
+.yonetim-liste li { display: flex; flex-direction: column; padding: 8px 0; border-bottom: 1px solid var(--cizgi); }
+.yonetim-liste .link { align-self: flex-start; text-align: left; font-weight: 600; }
+.pencere > .satir { flex-wrap: wrap; }
+.etiketler figcaption strong { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.etiketler .logo { width: 24px; height: 24px; }

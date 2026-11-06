@@ -1,95 +1,112 @@
 # KTÜ Yeşil İz
 
-Kampüs geri dönüşüm haritası ve "Bunu nereye atmalıyım?" rehberi (Faz 1), KTÜ e-postasıyla giriş ve kutu bildirimi (Faz 2).
+Kampüs geri dönüşüm haritası: en yakın kutu, "Bunu nereye atmalıyım?" rehberi, kutu sorunu bildirimi, QR ile puan, rozetler ve fakülte ligi.
 
-- `backend/` — PocketBase (veritabanı + yönetim paneli + siteyi sunar)
-- `backend/pb_hooks/` — sunucu kuralları: spam sınırı, fotoğraf temizliği, geliştirmede e-postayı konsola yazma
-- `web/` — React (Vite) arayüzü
+- **Arayüz:** React + Vite (`web/`)
+- **Sunucu:** Node.js + Express (`server/`), Hostinger'ın Node.js Web App özelliğinde çalışır
+- **Veritabanı:** MySQL. Tablolar sunucu ilk açıldığında kendiliğinden oluşturulur.
 
-## İlk kurulum (bir kez)
+## Yerelde çalıştırma
 
-`pocketbase.exe` git'e eklenmez. Yoksa [PocketBase releases](https://github.com/pocketbase/pocketbase/releases) sayfasından `windows_amd64` zip'ini indirip `backend/` içine çıkarın.
+Gerekenler: Node.js 22+, MySQL 8 (veya MariaDB).
 
 ```bash
-cd backend
-./pocketbase.exe superuser upsert EPOSTA SIFRE
-cd ../web
 npm install
-npm run build
 ```
 
-## Çalıştırma
+`.env.example` dosyasını `.env` olarak kopyalayıp veritabanı bilgilerini girin. `GOREVLILER` satırına kendi KTÜ e-postanızı yazarsanız görevli paneli size açılır.
 
 ```bash
-cd backend
-./pocketbase.exe serve
+npm run ornek-veri
 ```
 
-- Site: http://127.0.0.1:8090
-- Yönetim paneli: http://127.0.0.1:8090/_/
+Bu komut 8 uydurma kutu ve 4 rehber kaydı ekler. Yalnızca yerelde kullanın, yayındaki veritabanında çalıştırmayın.
 
-Migration'lar `serve` sırasında otomatik uygulanır (koleksiyonlar + örnek veri).
-
-## Geliştirme
-
-Arayüzde değişiklik yaparken PocketBase açıkken ikinci bir terminalde:
+İki terminal açın:
 
 ```bash
-cd web
+npm run sunucu
+```
+
+```bash
 npm run dev
 ```
 
-http://localhost:5173 açılır, kaydettikçe yenilenir. Yayına hazırlamak için `npm run build` (çıktı `backend/pb_public/` içine gider). Testler: `node --test src/lib.test.js`.
+Uygulama http://localhost:5173 adresinde açılır. SMTP ayarlı değilken e-posta gönderilmez; giriş kodu sunucu terminaline `[mail]` satırı olarak yazılır.
 
-## Veri girişi (yönetim paneli)
+Yayındaki hali denemek için `npm run build`, ardından `npm start` çalıştırın: http://localhost:3000.
 
-**Kutular** (`kutular`):
-1. Google Haritalar'da kutunun yerine sağ tıklayın, en üstteki koordinata tıklayın (kopyalanır: `40.9953, 39.7745`).
-2. Panelde yeni kayıt → `konum` alanında **Latitude = ilk sayı (40.99…), Longitude = ikinci sayı (39.77…)**. Panelde sıra ters olabilir; karıştırılırsa kutu haritada başka ülkede görünür.
-3. `turler`, `ad` ve `tarif` ("Fen Fakültesi A Blok girişi, merdiven yanı") doldurun; varsa fotoğraf ekleyin.
-4. Kutu kaldırıldıysa silmek yerine `pasif` işaretleyin.
+**Bu bilgisayardaki geliştirme MySQL'i:** Bilgisayarınızdaki MySQL kurulumuna dokunulmadı. Proje için ayrı bir veri klasörü (`%LOCALAPPDATA%\yesiliz-mysql`) 3307 portunda çalışıyor, root şifresi yok. Bilgisayar yeniden başladıktan sonra şöyle açın:
 
-**Rehber** (`rehber`): `ad`, virgülle ayrılmış `es_anlamlilar` (arama bunlarda da çalışır), `kutu`, `gerekce`, `kaynak`. Biyoloji ekibi onayladığında `dogrulandi` işaretlenir; işaretsizlerde arayüz uyarı gösterir.
+```bash
+"/c/Program Files/MySQL/MySQL Server 8.4/bin/mysqld.exe" --datadir="$LOCALAPPDATA/yesiliz-mysql" --port=3307 --bind-address=127.0.0.1 --mysqlx=OFF
+```
 
-**Görevli atama:** Bildirimleri onaylayacak kişi (koordinatörlük/personel) önce uygulamadan kendi KTÜ e-postasıyla bir kez giriş yapar. Sonra panelde `users` → o kişi → `rol` = `gorevli`. Uygulamada "Bildirimler" butonu görünür.
+## Testler
 
-**Örnek veriyi silin:** "Örnek Kutu 1–8" uydurma konumlardır. Gerçek kutular girilince panelden silin. Rehberdeki 4 örnek kayıt sunumdan alınmıştır, doğrulanmamıştır.
+```bash
+npm test
+```
 
-## Giriş ve e-posta (Faz 2)
+```bash
+npm run test:api
+```
 
-Giriş şifresizdir: kullanıcı KTÜ e-postasını yazar, e-postasına gelen 8 haneli kodla girer. Yalnızca `@ogr.ktu.edu.tr` ve `@ktu.edu.tr` kabul edilir (değiştirmek için panelde `users` → `email` alanı → izin verilen domainler).
+`npm test` saf kuralları test eder. `test:api` MySQL'de geçici bir `_test` veritabanı kurup giriş, yetkiler, QR, bildirim, puan, yarışma ve hesap silme kurallarını uçtan uca dener; bitince veritabanını siler.
 
-- **Yerelde (SMTP ayarlı değilken):** e-posta gönderilmez, kod PocketBase'in konsoluna `[mail]` satırı olarak yazılır.
-- **Gerçek kullanım için:** panelde Settings → Mail settings → SMTP'yi açın (üniversite SMTP'si veya Brevo/Resend gibi bir servis). Ayarlanmazsa kimse kod alamaz.
+## Görevliler
 
-**Bildirimler:** kişi başı günde en fazla 10; aynı kutu için aynı konuda bekleyen bildirim varsa yenisi alınmaz. Fotoğraflar telefonda küçültülür (konum bilgisi silinir), yalnızca giriş yapmış kullanıcılar token ile görebilir ve 30 gün sonra her gece 03:00'te silinir.
+Görevliler bildirimleri onaylar, kutu ve rehber ekleyip düzenler ve QR etiketlerini yazdırır. Kimin görevli olduğu `GOREVLILER` ortam değişkeninde virgülle ayrılmış e-postalarla belirlenir. Görevli olan kişi uygulamaya normal şekilde giriş yapınca üst menüde "Görevli" butonunu görür.
 
-**KVKK:** Giriş ekranındaki aydınlatma metni (`web/src/Giris.jsx`) **taslaktır**; üniversitenin KVKK/hukuk birimi onaylamadan gerçek kullanıcıya açmayın. Bir kullanıcı silinince bildirimleri de silinir.
+- **Kutu ekleme:** Google Haritalar'da kutunun yerine sağ tıklayın ve en üstteki koordinata tıklayın (kopyalanır). Görevli → Kutular → Yeni kutu → Konum alanına yapıştırın.
+- Kaldırılan kutuyu silmeyin, **Pasif** işaretleyin. Eski bildirimler ve puanlar korunur.
+- **Rehber:** "Biyoloji ekibi doğruladı" işaretlenmeyen kayıtta arayüz uyarı gösterir, bu kayıt yarışmada da sorulmaz.
 
-## Puan, rozet, fakülte ligi (Faz 3)
+## Puanlar
 
-Puanlar yalnızca rozet ve lig içindir; gerçek ödüle (para, hediye çeki) bağlamayın, yoksa hileye değer hale gelir.
+Puanlar yalnızca rozet ve lig içindir. Gerçek ödüle (para, hediye çeki) bağlamayın; bağlanırsa hile yapmaya değer hale gelir.
 
 | Kaynak | Puan | Kural |
 |---|---|---|
-| Kutu QR'ı | 5 | Kutuya en fazla 50 m; konum hassasiyeti ±100 m'den kötüyse reddedilir. Aynı kutudan günde 1, kişi başı günde en çok 3 kutu (Türkiye saatine göre). |
-| Onaylanan bildirim | 10 | Görevli "Onayla" dediğinde bildirim sahibine bir kez. |
-| Haftalık bilgi yarışması | Doğru başına 2 | `dogrulandi` işaretli rehber kayıtlarından rastgele 5 soru. Haftada bir kez puan (pazartesi sıfırlanır). Doğrulanmış kayıt yoksa yarışma boş görünür. |
+| Kutu QR'ı | 5 | Kutuya en fazla 50 m olmalı. Konum hassasiyeti ±100 m'den kötüyse reddedilir. Aynı kutudan günde 1 kez, kişi başı günde en çok 3 kutu (Türkiye saatiyle). |
+| Onaylanan bildirim | 10 | Görevli onayladığında bildirim sahibine bir kez verilir. |
+| Haftalık bilgi yarışması | Doğru başına 2 | Doğrulanmış rehber kayıtlarından 5 soru sorulur, puan haftada bir kez verilir. |
 
-Puan değerleri ve sınırlar `backend/pb_hooks/main.pb.js` içinde; değiştirince PocketBase'i yeniden başlatın. Rozetler `web/src/lib.js` → `ROZETLER`.
+Puan değerleri ve sınırlar `server/kurallar.js` dosyasında, rozetler `web/src/lib.js` → `ROZETLER` içinde.
 
-**QR etiketleri:** Her kutunun gizli bir QR kodu var (`qr` alanı, yalnızca panelde görünür). Görevli: "Bildirimler" → "QR etiketlerini yazdır". **Sayfayı yayındaki adresten (ngrok sabit domain) açıp yazdırın**; etiket, açıldığı adresi içerir. Telefon kamerasıyla okutunca uygulama açılır, giriş yoksa önce giriş ister, sonra konumu kontrol eder.
-- Bir etiket sökülüp başka yere taşınırsa: panelde kutunun `qr` alanını silip boş bırakın (yeni kod üretilir) ve etiketi yeniden yazdırın.
-- Migration geri alınıp yeniden çalıştırılırsa bütün kodlar değişir; basılı etiketler geçersiz olur.
+**QR etiketleri:** Görevli → QR etiketleri → Yazdır. **Sayfayı yayındaki adresten açıp yazdırın**; etiket, sayfanın açıldığı adresi içerir. Bir etiket sökülürse ya da taşınırsa kutuyu düzenleyip "QR kodunu yenile"yi işaretleyin ve yeni etiketi basın.
 
-**Fakülte ligi:** Bu ayın toplamı, herkese açık, kişi bazında puan göstermez. Kullanıcı fakültesini bir kez seçer; yanlış seçtiyse panelden `users` → `fakulte` düzeltilir. Fakülte listesi **taslaktır**; güncel listeyle hem `backend/pb_migrations/1762200000_puan_lig.js` hem `web/src/lib.js` → `FAKULTELER` güncellenmeli (yeni değer eklemek için panelde `users` → `fakulte` alanına da ekleyin).
+**Fakülte ligi:** Bu ayın toplamlarını gösterir, kişi bazında puan göstermez. Kullanıcı fakültesini bir kez seçer. Fakülte listesi **taslaktır**; güncel listeyle hem `server/kurallar.js` hem `web/src/lib.js` içindeki `FAKULTELER` güncellenmeli.
 
-**Bilinen sınır:** Android'deki sahte GPS uygulamalarıyla konum kontrolü aşılabilir. Ödül rozet olduğu için kabul edilebilir.
+**Bilinen sınır:** Android'deki sahte GPS uygulamalarıyla konum kontrolü aşılabilir.
 
-## Dışarı açma (ngrok)
+## KVKK
 
-```bash
-ngrok http 8090
-```
+- Giriş ekranındaki aydınlatma metni (`web/src/Giris.jsx`) **taslaktır** ve `[SUNUCU ÜLKESİ]` yer tutucusunu içerir. Üniversitenin KVKK/hukuk birimi onaylamadan gerçek kullanıcıya açmayın.
+- Hesap, kod doğrulanınca açılır. Kullanıcı "Puanlar" ekranından hesabını ve tüm verilerini kendisi silebilir.
+- "En yakın kutu" için konum sunucuya gönderilmez. QR okutulurken konum yalnızca o anki mesafe kontrolünde kullanılır, saklanmaz.
+- Bildirim fotoğrafları telefonda küçültülür (konum bilgisi de silinir), yalnızca görevliler görebilir ve 30 gün sonra silinir.
 
-Kalıcı link için ngrok'un ücretsiz sabit domain'ini kullanın (`ngrok http --url=ALANADI 8090`); QR'lar bu linke basılacağı için link değişmemeli. Gerçek öğrenci verisi (Faz 2) toplanmaya başlamadan önce kalıcı bir sunucuya taşının.
+## Hostinger'a yükleme
+
+Hostinger'ın "Business/Unlimited" paketi Node.js Web App destekliyor (5 uygulama hakkı). Adımlar:
+
+1. **Domain:** Domain'i satın alın ve aynı hesapta olduğundan emin olun.
+2. **GitHub:** Bu klasörü **private** bir GitHub reposuna gönderin. `.env` dosyası `.gitignore` içinde olduğu için repoya gitmez.
+3. **Veritabanı:** hPanel → Veritabanları → MySQL → yeni veritabanı ve kullanıcı oluşturun. Veritabanı adını, kullanıcı adını, şifreyi ve hPanel'de yazan host'u not edin.
+4. **E-posta:** hPanel → E-postalar → domain için `noreply@...` gibi bir adres açın. SMTP bilgileri hPanel'de yazar (genelde `smtp.hostinger.com`, port 465).
+5. **Uygulama:** hPanel → Web siteleri → Web sitesi ekle → **Node.js Web App** → GitHub'dan bu repo.
+   - Build komutu: `npm run build`
+   - Giriş dosyası (entry file): `server/index.js`
+   - Node sürümü: 22 veya 24
+6. **Ortam değişkenleri** (Node.js paneli → Environment Variables): `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`, `GOREVLILER`. `PORT` değişkenini Hostinger kendisi verir.
+7. **Deploy** edin. Görevli e-postasıyla giriş yapın, gerçek kutuları girin, sonra etiketleri yazdırın.
+
+Bu paketin bilinen kısıtları ve uygulamanın bunlara göre yaptıkları:
+- Her yeni sürüm yüklendiğinde klasör sıfırlanıyor; fotoğraflar bu yüzden diske değil MySQL'e kaydediliyor.
+- Sürekli çalışan arka plan işi yok; eski fotoğraflar bildirim işlemleri sırasında siliniyor.
+- Her istek en fazla 120 saniye sürebiliyor; uygulamanın hiçbir isteği bu kadar uzun sürmüyor.
+
+**İlk yüklemede kontrol edilecekler:**
+- MySQL host'unun doğru olduğu: `localhost` mı, hPanel'de yazan adres mi?
+- Hostinger'ın build sırasında `vite`'ı kurduğu. `vite` bu yüzden normal bağımlılıklar arasına alındı.

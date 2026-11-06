@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { MapContainer, TileLayer, CircleMarker, useMap } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import { TURLER, araRehber, enYakin, yolTarifi, yurumeDk } from './lib.js'
-import { pb } from './pb.js'
+import { api, girisVar, tokenAyarla } from './api.js'
 import Giris from './Giris.jsx'
 import Bildirim from './Bildirim.jsx'
 import Gorevli from './Gorevli.jsx'
@@ -10,6 +10,7 @@ import Okut from './Okut.jsx'
 import Puan from './Puan.jsx'
 import Quiz from './Quiz.jsx'
 import Etiketler from './Etiketler.jsx'
+import Yonetim from './Yonetim.jsx'
 import './App.css'
 
 const MERKEZ = [40.9955, 39.7745]
@@ -44,15 +45,34 @@ export default function App() {
   const [secili, setSecili] = useState(null) // { kutu, m? }
   const [konum, setKonum] = useState(null)
   const [konumDurum, setKonumDurum] = useState('')
-  const [kullanici, setKullanici] = useState(pb.authStore.record)
+  const [kullanici, setKullanici] = useState(null)
+  // kayıtlı oturum varsa sunucudan doğrulanana kadar QR akışı beklesin (yoksa giriş ekranı yanıp söner)
+  const [oturumHazir, setOturumHazir] = useState(!girisVar())
   const [pencere, setPencere] = useState(QR_KOD ? 'okut' : null) // giris | bildirim | gorevli | okut | puan | quiz | etiket
   const [giristenSonra, setGiristenSonra] = useState(null)
+  const [veriSurumu, setVeriSurumu] = useState(0)
 
   useEffect(() => {
-    // Açılışta oturumu tazele: rol değişikliği görünsün, silinmiş hesap çıkış yapsın
-    if (pb.authStore.isValid) pb.collection('users').authRefresh().catch(() => pb.authStore.clear())
-    return pb.authStore.onChange((_, kayit) => setKullanici(kayit))
+    if (!girisVar()) return
+    api('/api/ben')
+      .then((r) => setKullanici(r.kullanici))
+      .catch(() => {}) // süresi dolmuşsa api.js token'ı siler
+      .finally(() => setOturumHazir(true))
   }, [])
+
+  function cikis() {
+    api('/api/cikis', { method: 'POST' })
+      .catch(() => {})
+      .finally(() => {
+        tokenAyarla(null)
+        setKullanici(null)
+      })
+  }
+
+  function girisTamam(k, sonra) {
+    setKullanici(k)
+    setPencere(sonra)
+  }
 
   function girisAc(sonra = null) {
     setGiristenSonra(sonra)
@@ -60,16 +80,13 @@ export default function App() {
   }
 
   useEffect(() => {
-    Promise.all([
-      pb.collection('kutular').getFullList(),
-      pb.collection('rehber').getFullList({ sort: 'ad' }),
-    ])
+    Promise.all([api('/api/kutular'), api('/api/rehber')])
       .then(([k, r]) => {
         setKutular(k)
         setRehber(r)
       })
       .catch(() => setHata('Veriler yüklenemedi. Sunucu çalışıyor mu?'))
-  }, [])
+  }, [veriSurumu])
 
   const gorunen = useMemo(
     () => (filtre ? kutular.filter((k) => k.turler.includes(filtre)) : kutular),
@@ -107,7 +124,10 @@ export default function App() {
   return (
     <div className="app">
       <header>
-        <h1>KTÜ Yeşil İz</h1>
+        <h1>
+          <img src="/logo.png" alt="" className="logo" />
+          KTÜ Yeşil İz
+        </h1>
         <input
           type="search"
           value={sorgu}
@@ -116,10 +136,10 @@ export default function App() {
           aria-label="Atık ara"
         />
         <div className="hesap">
-          {kullanici?.rol === 'gorevli' && <button onClick={() => setPencere('gorevli')}>Bildirimler</button>}
+          {kullanici?.gorevli && <button onClick={() => setPencere('gorevli')}>Görevli</button>}
           <button onClick={() => setPencere('puan')}>Puanlar</button>
           {kullanici ? (
-            <button onClick={() => pb.authStore.clear()}>Çıkış</button>
+            <button onClick={cikis}>Çıkış</button>
           ) : (
             <button onClick={() => girisAc()}>Giriş</button>
           )}
@@ -218,7 +238,6 @@ export default function App() {
                 Kuş uçuşu ~{Math.round(secili.m)} m · yürüyerek ~{yurumeDk(secili.m)} dk
               </p>
             )}
-            {k.foto && <img src={pb.files.getURL(k, k.foto)} alt={k.ad} />}
             <a className="birincil" href={yolTarifi(k.konum)} target="_blank" rel="noopener noreferrer">
               Yol tarifi (Google Haritalar)
             </a>
@@ -236,7 +255,7 @@ export default function App() {
         )}
       </main>
 
-      {pencere === 'giris' && <Giris kapat={() => setPencere(null)} tamam={() => setPencere(giristenSonra)} />}
+      {pencere === 'giris' && <Giris kapat={() => setPencere(null)} tamam={(k) => girisTamam(k, giristenSonra)} />}
       {pencere === 'bildirim' && k && <Bildirim kutu={k} kapat={() => setPencere(null)} />}
       {pencere === 'gorevli' && (
         <Gorevli
@@ -247,18 +266,21 @@ export default function App() {
             setSecili({ kutu })
           }}
           etiketAc={() => setPencere('etiket')}
+          yonetimAc={(t) => setPencere(t)}
         />
       )}
       {pencere === 'okut' &&
+        oturumHazir &&
         // oturum yoksa (veya açılışta süresi dolmuş çıktıysa) önce giriş
         (kullanici ? (
           <Okut kod={QR_KOD} kapat={() => setPencere(null)} />
         ) : (
-          <Giris kapat={() => setPencere(null)} tamam={() => setPencere('okut')} />
+          <Giris kapat={() => setPencere(null)} tamam={(k) => girisTamam(k, 'okut')} />
         ))}
       {pencere === 'puan' && (
         <Puan
           kullanici={kullanici}
+          kullaniciGuncelle={setKullanici}
           kapat={() => setPencere(null)}
           girisAc={() => girisAc('puan')}
           quizAc={() => setPencere('quiz')}
@@ -266,6 +288,16 @@ export default function App() {
       )}
       {pencere === 'quiz' && <Quiz kapat={() => setPencere('puan')} />}
       {pencere === 'etiket' && <Etiketler kapat={() => setPencere('gorevli')} />}
+      {(pencere === 'kutular' || pencere === 'rehber') && (
+        <Yonetim
+          tur={pencere}
+          kapat={() => {
+            setPencere('gorevli')
+            // haritadaki ve aramadaki veriler güncellensin
+            setVeriSurumu((n) => n + 1)
+          }}
+        />
+      )}
     </div>
   )
 }
