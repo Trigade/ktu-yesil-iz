@@ -93,6 +93,16 @@ export async function tablolariKur() {
   for (const t of TABLOLAR) await db.query(`${t} ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`)
 }
 
+// Tablolar bir kez kurulur; başarısız olursa sonraki istekte yeniden denenir
+let kurulum = null
+export function dbHazir() {
+  kurulum ??= tablolariKur().catch((err) => {
+    kurulum = null
+    throw err
+  })
+  return kurulum
+}
+
 // Bir kullanıcının işlemlerini sıraya sokar: aynı anda gelen isteklerle günlük sınırlar aşılmasın
 export async function kullaniciIslemi(kullaniciId, fn) {
   const c = await db.getConnection()
