@@ -3,6 +3,7 @@ import { MapContainer, TileLayer, CircleMarker, useMap } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import { TURLER, araRehber, enYakin, yolTarifi, yurumeDk } from './lib.js'
 import { api, girisVar, tokenAyarla } from './api.js'
+import { konumAl } from './konum.js'
 import Giris from './Giris.jsx'
 import Bildirim from './Bildirim.jsx'
 import Gorevli from './Gorevli.jsx'
@@ -95,22 +96,17 @@ export default function App() {
   const sonuclar = useMemo(() => araRehber(rehber, sorgu), [rehber, sorgu])
 
   function enYakiniBul(tur) {
-    if (!navigator.geolocation) return setKonumDurum('Tarayıcınız konum özelliğini desteklemiyor.')
     setKonumDurum('Konum alınıyor…')
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        const k = { lat: coords.latitude, lon: coords.longitude }
-        setKonum(k)
-        const aday = tur ? kutular.filter((x) => x.turler.includes(tur)) : kutular
-        const en = enYakin(aday, k)
-        setSecili(en)
-        if (!en) setKonumDurum('Bu türde kutu bulunamadı.')
-        else if (coords.accuracy > 100) setKonumDurum(`Konum hassasiyeti düşük (±${Math.round(coords.accuracy)} m).`)
-        else setKonumDurum('')
-      },
-      () => setKonumDurum('Konum izni verilmedi veya konum alınamadı.'),
-      { enableHighAccuracy: true, timeout: 10000 },
-    )
+    konumAl().then((coords) => {
+      const k = { lat: coords.latitude, lon: coords.longitude }
+      setKonum(k)
+      const aday = tur ? kutular.filter((x) => x.turler.includes(tur)) : kutular
+      const en = enYakin(aday, k)
+      setSecili(en)
+      if (!en) setKonumDurum('Bu türde kutu bulunamadı.')
+      else if (coords.accuracy > 100) setKonumDurum(`Konum hassasiyeti düşük (±${Math.round(coords.accuracy)} m).`)
+      else setKonumDurum('')
+    }, (err) => setKonumDurum(err.message))
   }
 
   function rehberdenBul(tur) {

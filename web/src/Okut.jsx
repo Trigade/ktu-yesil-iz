@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { api } from './api.js'
+import { konumAl } from './konum.js'
 import Pencere from './Pencere.jsx'
 
 // Kutudaki QR etiketi uygulamayı ?qr=<kod> ile açar; puan için kutuya yakınlık sunucuda kontrol edilir.
@@ -8,28 +9,19 @@ export default function Okut({ kod, kapat }) {
   const [sonuc, setSonuc] = useState(null)
   const [bekle, setBekle] = useState(false)
 
-  function dogrula() {
-    if (!navigator.geolocation) return setDurum('Tarayıcınız konum özelliğini desteklemiyor.')
+  async function dogrula() {
     setBekle(true)
     setDurum('Konum alınıyor…')
-    navigator.geolocation.getCurrentPosition(
-      async ({ coords }) => {
-        try {
-          const body = { kod, lat: coords.latitude, lon: coords.longitude, dogruluk: coords.accuracy }
-          setSonuc(await api('/api/qr', { method: 'POST', body }))
-          setDurum('')
-        } catch (err) {
-          setDurum(err.message)
-        } finally {
-          setBekle(false)
-        }
-      },
-      () => {
-        setDurum('Konum izni verilmedi veya konum alınamadı.')
-        setBekle(false)
-      },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
-    )
+    try {
+      const coords = await konumAl()
+      const body = { kod, lat: coords.latitude, lon: coords.longitude, dogruluk: coords.accuracy }
+      setSonuc(await api('/api/qr', { method: 'POST', body }))
+      setDurum('')
+    } catch (err) {
+      setDurum(err.message)
+    } finally {
+      setBekle(false)
+    }
   }
 
   if (sonuc) {
