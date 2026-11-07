@@ -113,7 +113,9 @@ async function kodGonder(email, kvkk) {
   const gun = new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10)
   await db.query('INSERT INTO eposta_sayaci (gun, n) VALUES (?, 1) ON DUPLICATE KEY UPDATE n = n + 1', [gun])
   const [[{ n: bugun }]] = await db.query('SELECT n FROM eposta_sayaci WHERE gun = ?', [gun])
-  if (bugun > EPOSTA_GUNLUK) throw new Hata(429, 'Bugünlük e-posta gönderim sınırına ulaşıldı. Lütfen yarın tekrar deneyin.')
+  // Yeni kayıtlar kotanın en çok %70'ini kullanır: uydurma adreslerle yapılan istekler kayıtlı kullanıcıların şifre yenilemesini kapatamasın
+  if (bugun > (var_ ? EPOSTA_GUNLUK : EPOSTA_GUNLUK * 0.7))
+    throw new Hata(429, 'Bugünlük e-posta gönderim sınırına ulaşıldı. Lütfen yarın tekrar deneyin.')
 
   const kod = String(randomInt(0, 1e6)).padStart(6, '0')
   await db.query(`INSERT INTO giris_kodlari (email, kod_hash, kvkk, son) VALUES (?, ?, ?, NOW() + INTERVAL ${KOD_DK} MINUTE)`, [

@@ -96,6 +96,11 @@ test('API kuralları', async (t) => {
     const [[gun]] = await db.query('SELECT gun, n FROM eposta_sayaci')
     await db.query('UPDATE eposta_sayaci SET n = 300')
     assert.equal((await istek('/api/giris/kod', { method: 'POST', body: { email: 'kota@ogr.ktu.edu.tr', kvkk: true } })).s, 429)
+    // yeni kayıtlar kotanın %70'inde durur, kayıtlı kullanıcının şifre yenilemesi devam eder
+    await db.query('UPDATE eposta_sayaci SET n = 220')
+    assert.equal((await istek('/api/giris/kod', { method: 'POST', body: { email: 'kota@ogr.ktu.edu.tr', kvkk: true } })).s, 429)
+    await db.query("INSERT INTO kullanicilar (email, kvkk_onay) VALUES ('kayitli@ogr.ktu.edu.tr', NOW())")
+    assert.equal((await istek('/api/giris/kod', { method: 'POST', body: { email: 'kayitli@ogr.ktu.edu.tr' } })).s, 200)
     await db.query('UPDATE eposta_sayaci SET n = ?', [gun.n])
 
     const [[{ n }]] = await db.query("SELECT COUNT(*) n FROM kullanicilar WHERE email = 'kod@ogr.ktu.edu.tr'")
