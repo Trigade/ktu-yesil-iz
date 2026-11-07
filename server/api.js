@@ -222,7 +222,7 @@ function rehberGirdisi(b) {
     es_anlamlilar: metin(b?.es_anlamlilar ?? '', 500),
     gerekce: metin(b?.gerekce ?? '', 1000),
     kaynak: metin(b?.kaynak ?? '', 500),
-    kutu: [...TURLER, 'genel'].includes(b?.kutu) ? b.kutu : null,
+    kutu: [...TURLER, 'genel', 'ozel'].includes(b?.kutu) ? b.kutu : null,
     dogrulandi: b?.dogrulandi ? 1 : 0,
   }
   if (Object.values(r).some((v) => v === null) || !r.ad) throw new Hata(400, 'Rehber bilgileri geçersiz: ad ve kutu gerekli.')

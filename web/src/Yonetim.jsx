@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { api } from './api.js'
 import Pencere from './Pencere.jsx'
-import { TURLER } from './lib.js'
+import { TURLER, araRehber } from './lib.js'
 
-const KUTU_TURLERI = Object.keys(TURLER).filter((t) => t !== 'genel')
+const KUTU_TURLERI = Object.keys(TURLER).filter((t) => t !== 'genel' && t !== 'ozel')
 const BOS = {
   kutular: { ad: '', konum: '', turler: [], tarif: '', pasif: false },
   rehber: { ad: '', es_anlamlilar: '', kutu: 'genel', gerekce: '', kaynak: '', dogrulandi: false },
@@ -20,6 +20,8 @@ export default function Yonetim({ tur, kapat }) {
   const [form, setForm] = useState(null) // { id?, ...alanlar }
   const [hata, setHata] = useState('')
   const [yenile, setYenile] = useState(0)
+  const [ara, setAra] = useState('')
+  const [sadeceBekleyen, setSadeceBekleyen] = useState(false)
   const kutuMu = tur === 'kutular'
 
   useEffect(() => {
@@ -152,14 +154,30 @@ export default function Yonetim({ tur, kapat }) {
     )
   }
 
+  // shortcut: ilk 200 kayıt gösterilir, gerisi aramayla bulunur; liste binlerce kayda çıkarsa sunucuda sayfala
+  const gorunen = kutuMu
+    ? liste
+    : (ara.trim() ? araRehber(liste, ara) : liste).filter((k) => !sadeceBekleyen || !k.dogrulandi).slice(0, 200)
+
   return (
     <Pencere baslik={kutuMu ? 'Kutular' : 'Rehber'} kapat={kapat}>
       <button className="birincil" onClick={() => duzenle(BOS[tur])}>
         {kutuMu ? 'Yeni kutu ekle' : 'Yeni kayıt ekle'}
       </button>
       {hata && <p className="hata">{hata}</p>}
+      {!kutuMu && (
+        <>
+          <input type="search" placeholder="Rehberde ara…" aria-label="Rehberde ara" value={ara} onChange={(e) => setAra(e.target.value)} />
+          <label className="onay">
+            <input type="checkbox" checked={sadeceBekleyen} onChange={(e) => setSadeceBekleyen(e.target.checked)} />
+            <span>
+              Yalnızca doğrulanmamışlar ({liste.filter((k) => !k.dogrulandi).length} / {liste.length})
+            </span>
+          </label>
+        </>
+      )}
       <ul className="yonetim-liste">
-        {liste.map((k) => (
+        {gorunen.map((k) => (
           <li key={k.id}>
             <button className="link" onClick={() => duzenle(k)}>
               {k.ad}

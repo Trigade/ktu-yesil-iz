@@ -6,6 +6,8 @@ export const TURLER = {
   pil: { ad: 'Pil', renk: '#d64545' },
   e_atik: { ad: 'E-Atık', renk: '#8a4fd1' },
   genel: { ad: 'Genel atık', renk: '#4a4a4a' },
+  // kampüs kutusuna atılmaz: eczane, atık yağ, tekstil, tehlikeli atık, büyük eşya vb. teslim noktası
+  ozel: { ad: 'Özel toplama', renk: '#a0522d' },
 }
 
 export const SORUNLAR = {
@@ -25,7 +27,16 @@ export function normalize(s) {
 export function araRehber(kayitlar, sorgu) {
   const q = normalize(sorgu)
   if (!q) return []
-  return kayitlar.filter((k) => normalize(`${k.ad} ${k.es_anlamlilar}`).includes(q))
+  // önce adı aramayla başlayanlar, sonra adında geçenler, en son yalnızca eş anlamlısında geçenler
+  const sira = (k) => {
+    const ad = normalize(k.ad)
+    return ad.startsWith(q) ? 0 : ad.includes(q) ? 1 : 2
+  }
+  return kayitlar
+    .filter((k) => normalize(`${k.ad} ${k.es_anlamlilar}`).includes(q))
+    .map((k) => [sira(k), k])
+    .sort((a, b) => a[0] - b[0])
+    .map(([, k]) => k)
 }
 
 // İki nokta arası kuş uçuşu mesafe (metre), haversine

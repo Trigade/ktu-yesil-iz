@@ -1,4 +1,5 @@
 import mysql from 'mysql2/promise'
+import { rehberKayitlari } from './rehber-veri.js'
 
 export const db = mysql.createPool({
   host: process.env.DB_HOST || '127.0.0.1',
@@ -99,10 +100,20 @@ export async function tablolariKur() {
   if (!sutun.length) await db.query('ALTER TABLE kullanicilar ADD COLUMN sifre_hash VARCHAR(200) NULL AFTER fakulte')
 }
 
+// Rehber boşsa hazır kayıtlar (server/rehber-veri.js) doğrulanmamış olarak bir kez yüklenir
+export async function rehberYukle() {
+  const [[{ n }]] = await db.query('SELECT COUNT(*) n FROM rehber')
+  if (n > 0) return 0
+  const satirlar = rehberKayitlari().map((r) => [r.ad, r.es_anlamlilar, r.kutu, r.gerekce, r.kaynak])
+  for (let i = 0; i < satirlar.length; i += 300)
+    await db.query('INSERT INTO rehber (ad, es_anlamlilar, kutu, gerekce, kaynak) VALUES ?', [satirlar.slice(i, i + 300)])
+  return satirlar.length
+}
+
 // Tablolar bir kez kurulur; başarısız olursa sonraki istekte yeniden denenir
 let kurulum = null
 export function dbHazir() {
-  kurulum ??= tablolariKur().catch((err) => {
+  kurulum ??= tablolariKur().then(rehberYukle).catch((err) => {
     kurulum = null
     throw err
   })

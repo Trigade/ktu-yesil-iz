@@ -15,7 +15,7 @@ import Yonetim from './Yonetim.jsx'
 import './App.css'
 
 const MERKEZ = [40.9955, 39.7745]
-const KUTU_TURLERI = Object.keys(TURLER).filter((t) => t !== 'genel')
+const KUTU_TURLERI = Object.keys(TURLER).filter((t) => t !== 'genel' && t !== 'ozel')
 
 // Kutudaki QR etiketi uygulamayı ?qr=<kod> ile açar; kodu al ve adres çubuğundan temizle
 const QR_KOD = new URLSearchParams(location.search).get('qr')
@@ -205,6 +205,8 @@ export default function App() {
                 {!r.dogrulandi && <p className="uyari">Bu bilgi henüz biyoloji ekibince doğrulanmadı.</p>}
                 {r.kutu === 'genel' ? (
                   <p className="kaynak">Genel çöp kutusuna atın.</p>
+                ) : r.kutu === 'ozel' ? (
+                  <p className="kaynak">Kampüs kutularına atmayın; yukarıda yazan teslim noktasına götürün.</p>
                 ) : (
                   <button className="birincil" onClick={() => rehberdenBul(r.kutu)}>
                     En yakın {TURLER[r.kutu].ad.toLocaleLowerCase('tr')} kutusunu bul

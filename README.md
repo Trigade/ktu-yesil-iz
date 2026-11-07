@@ -61,6 +61,7 @@ Görevliler bildirimleri onaylar, kutu ve rehber ekleyip düzenler ve QR etiketl
 - **Kutu ekleme:** Google Haritalar'da kutunun yerine sağ tıklayın ve en üstteki koordinata tıklayın (kopyalanır). Görevli → Kutular → Yeni kutu → Konum alanına yapıştırın.
 - Kaldırılan kutuyu silmeyin, **Pasif** işaretleyin. Eski bildirimler ve puanlar korunur.
 - **Rehber:** "Biyoloji ekibi doğruladı" işaretlenmeyen kayıtta arayüz uyarı gösterir, bu kayıt yarışmada da sorulmaz.
+- **Hazır rehber:** `server/rehber-veri.js` içindeki ~1200 genel kayıt (Türkiye mevzuatı ve yaygın sıfır atık uygulamasına göre), rehber tablosu **boşken** uygulama açılırken bir kez, doğrulanmamış olarak yüklenir. Biyoloji ekibi Görevli → Rehber'den "Yalnızca doğrulanmamışlar" ile arayıp düzeltir ve doğrular. Tabloda tek kayıt bile varsa yeniden yüklenmez. "Özel toplama" türü kampüs kutusuna atılmayan atıklar içindir (ilaç → eczane, atık yağ, tekstil, tehlikeli atık, büyük eşya).
 
 ## Puanlar
 

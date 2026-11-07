@@ -14,6 +14,11 @@ test('araRehber eş anlamlılarda da arar', () => {
   assert.deepEqual(araRehber(kayitlar, '  '), [])
 })
 
+test('araRehber adı aramayla başlayanı öne alır', () => {
+  const kayitlar = [{ ad: 'Böcek ilacı', es_anlamlilar: '' }, { ad: 'Ağrı kesici', es_anlamlilar: 'ilaç' }, { ad: 'İlaç kutusu', es_anlamlilar: '' }]
+  assert.deepEqual(araRehber(kayitlar, 'ilac').map((k) => k.ad), ['İlaç kutusu', 'Böcek ilacı', 'Ağrı kesici'])
+})
+
 test('mesafe: 0.001° enlem ≈ 111 m', () => {
   const m = mesafe({ lat: 41, lon: 39.77 }, { lat: 41.001, lon: 39.77 })
   assert.ok(Math.abs(m - 111) < 1, m)

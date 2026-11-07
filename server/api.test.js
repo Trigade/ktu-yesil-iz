@@ -17,7 +17,7 @@ process.env.GOREVLILER = 'gorevli@ktu.edu.tr'
 delete process.env.SMTP_HOST
 
 const { app } = await import('./app.js')
-const { db, tablolariKur } = await import('./db.js')
+const { db, tablolariKur, rehberYukle } = await import('./db.js')
 const { gidenler } = await import('./eposta.js')
 
 let sunucu, adres
@@ -130,6 +130,11 @@ test('API kuralları', async (t) => {
     await istek(`/api/yonetim/kutular/${kutular[5].id}`, { method: 'PATCH', body: { ...kutu, pasif: true }, token: gorevli.token })
     assert.equal((await istek('/api/kutular')).o.length, 5, 'pasif kutu haritada görünmez')
 
+    const hazir = (await istek('/api/rehber')).o
+    assert.ok(hazir.length >= 1000, 'hazır rehber boş veritabanına yüklenir')
+    assert.ok(hazir.every((r) => !r.dogrulandi), 'hazır kayıtlar doğrulanmamış gelir')
+    assert.equal(await rehberYukle(), 0, 'dolu rehbere tekrar yüklenmez')
+    await db.query('DELETE FROM rehber')
     for (const ad of ['Pil', 'Cam şişe', 'Termal fiş'])
       await istek('/api/yonetim/rehber', { method: 'POST', body: { ad, kutu: ad === 'Pil' ? 'pil' : 'genel', dogrulandi: true }, token: gorevli.token })
     assert.equal((await istek('/api/rehber')).o.length, 3)
