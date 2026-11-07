@@ -29,7 +29,7 @@ app.use('/api', (_req, res) => res.status(404).json({ message: 'Bulunamadı.' })
 app.use(express.static(fileURLToPath(new URL('../dist', import.meta.url))))
 
 app.use((err, _req, res, _next) => {
-  if (err.status && err.status < 500) return res.status(err.status).json({ message: err.message })
+  if (err.status && err.status < 500) return res.status(err.status).json({ message: err.message, ...err.ek })
   console.error(err)
   res.status(500).json({ message: 'Sunucu hatası, tekrar deneyin.' })
 })

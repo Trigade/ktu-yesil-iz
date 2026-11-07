@@ -1,7 +1,7 @@
 // Saf kurallar: veritabanı bilmez, test edilir (kurallar.test.js)
 
 export const PUAN = { qr: 5, bildirim: 10, bilgiDogru: 2 }
-export const SINIR = { qrMetre: 50, qrDogruluk: 100, qrGunluk: 3, bildirimGunluk: 10, kodSaatlik: 5, kodDeneme: 5 }
+export const SINIR = { qrMetre: 50, qrDogruluk: 100, qrGunluk: 3, bildirimGunluk: 10, kodGunluk: 6, kodDeneme: 5 }
 export const TURLER = ['plastik', 'kagit', 'cam', 'metal', 'pil', 'e_atik']
 export const SORUNLAR = ['dolu', 'hasarli', 'etiket', 'diger']
 // TASLAK liste: web/src/lib.js → FAKULTELER ile aynı anahtarlar
@@ -9,6 +9,12 @@ export const FAKULTELER = [
   'dis_hekimligi', 'eczacilik', 'edebiyat', 'fen', 'iibf', 'ilahiyat', 'mimarlik',
   'muhendislik', 'orman', 'saglik_bilimleri', 'tip', 'of_teknoloji', 'surmene_deniz', 'diger',
 ]
+// Aynı e-postaya n. koddan sonra yeni kod için beklenecek dakika (Fibonacci): 1, 2, 3, 5, 8…
+export function kodBeklemeDk(n) {
+  let [a, b] = [1, 2]
+  for (let i = 1; i < n; i++) [a, b] = [b, a + b]
+  return n > 0 ? a : 0
+}
 const ALAN_ADLARI = ['ogr.ktu.edu.tr', 'ktu.edu.tr']
 
 export function ktuEpostasi(email) {

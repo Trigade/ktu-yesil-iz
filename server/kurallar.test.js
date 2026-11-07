@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { ktuEpostasi, trGunBasi, trHaftaBasi, trAyBasi } from './kurallar.js'
+import { kodBeklemeDk, ktuEpostasi, trGunBasi, trHaftaBasi, trAyBasi } from './kurallar.js'
 
 test('yalnızca KTÜ e-postaları kabul edilir', () => {
   assert.equal(ktuEpostasi(' Ali.Veli@OGR.ktu.edu.tr '), 'ali.veli@ogr.ktu.edu.tr')
@@ -21,4 +21,8 @@ test('Türkiye günü, haftası ve ayı UTC+3 ile hesaplanır', () => {
   assert.equal(trAyBasi(t).toISOString(), '2026-10-31T21:00:00.000Z')
   // Pazartesi sabahı kendi haftasının başı
   assert.equal(trHaftaBasi(new Date('2026-11-02T06:00:00Z')).toISOString(), '2026-11-01T21:00:00.000Z')
+})
+
+test('tekrar kod bekleme süresi Fibonacci ile büyür', () => {
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map(kodBeklemeDk), [0, 1, 2, 3, 5, 8, 13])
 })

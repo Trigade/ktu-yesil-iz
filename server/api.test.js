@@ -76,6 +76,28 @@ test('API kuralları', async (t) => {
     assert.equal((await istek('/api/giris/dogrula', { method: 'POST', body: { email: 'paralel@ogr.ktu.edu.tr', kod: paralelKod, sifre: SIFRE } })).s, 400)
     assert.equal((await istek('/api/giris/kod', { method: 'POST', body: { email: 'alé@ktu.edu.tr', kvkk: true } })).s, 400, 'ASCII dışı e-posta')
 
+    // tekrar kod: 1, 2, 3, 5, 8 dk bekleme, 24 saatte en çok 6 kod
+    const tekrar = () => istek('/api/giris/kod', { method: 'POST', body: { email: 'tekrar@ogr.ktu.edu.tr', kvkk: true } })
+    const geriAl = (dk) => db.query(`UPDATE giris_kodlari SET created = created - INTERVAL ${dk} MINUTE WHERE email = 'tekrar@ogr.ktu.edu.tr'`)
+    const ilk = await tekrar()
+    assert.deepEqual(ilk.o, { ok: true, bekle: 60 })
+    const erken = await tekrar()
+    assert.equal(erken.s, 429)
+    assert.ok(erken.o.bekle > 50 && erken.o.bekle <= 60, 'kalan saniye döner')
+    for (const [dk, sonraki] of [[1, 120], [2, 180], [3, 300], [5, 480]]) {
+      await geriAl(dk)
+      assert.equal((await tekrar()).o.bekle, sonraki)
+    }
+    await geriAl(8)
+    assert.equal((await tekrar()).s, 200, '6. kod')
+    await geriAl(60)
+    assert.equal((await tekrar()).s, 429, '24 saatte 7. kod yok')
+    // site geneli günlük sınır (varsayılan 300)
+    const [[gun]] = await db.query('SELECT gun, n FROM eposta_sayaci')
+    await db.query('UPDATE eposta_sayaci SET n = 300')
+    assert.equal((await istek('/api/giris/kod', { method: 'POST', body: { email: 'kota@ogr.ktu.edu.tr', kvkk: true } })).s, 429)
+    await db.query('UPDATE eposta_sayaci SET n = ?', [gun.n])
+
     const [[{ n }]] = await db.query("SELECT COUNT(*) n FROM kullanicilar WHERE email = 'kod@ogr.ktu.edu.tr'")
     assert.equal(n, 0, 'kod doğrulanmadan hesap açılmaz')
 

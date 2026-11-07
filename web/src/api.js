@@ -32,6 +32,6 @@ export async function api(yol, { method = 'GET', body, form } = {}) {
   }
   if (r.status === 401 && token) tokenAyarla(null)
   const veri = r.headers.get('content-type')?.includes('json') ? await r.json() : await r.blob()
-  if (!r.ok) throw Object.assign(new Error(veri.message || 'Bir hata oluştu, tekrar deneyin.'), { status: r.status })
+  if (!r.ok) throw Object.assign(new Error(veri.message || 'Bir hata oluştu, tekrar deneyin.'), { status: r.status, bekle: veri.bekle })
   return veri
 }

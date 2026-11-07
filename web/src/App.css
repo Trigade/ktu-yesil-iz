@@ -94,6 +94,7 @@ main { position: relative; flex: 1; min-height: 0; }
 .ikincil.tam { display: block; width: 100%; margin-top: 8px; padding: 10px; }
 .link { padding: 0; border: 0; background: none; color: var(--yesil-koyu); text-decoration: underline; font: inherit; cursor: pointer; }
 .hata { color: #b3261e; font-size: 14px; }
+.link:disabled { color: #777; text-decoration: none; cursor: default; }
 
 .modal {
   position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center;

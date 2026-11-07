@@ -4,7 +4,7 @@ import { promisify } from 'node:util'
 import { db } from './db.js'
 import { epostaGonder } from './eposta.js'
 import { Hata } from './hata.js'
-import { SINIR, gorevliMi, ktuEpostasi } from './kurallar.js'
+import { SINIR, gorevliMi, kodBeklemeDk, ktuEpostasi } from './kurallar.js'
 
 const ozet = (s) => createHash('sha256').update(s).digest('hex')
 const OTURUM_GUN = 30
@@ -81,25 +81,54 @@ giris.post('/api/giris/kod', async (req, res) => {
   const email = ktuEpostasi(req.body?.email)
   if (!email) throw new Hata(400, 'Yalnızca @ogr.ktu.edu.tr veya @ktu.edu.tr adresleriyle giriş yapılabilir.')
   ipSiniri(`kod:${req.ip}`)
+  // aynı e-postaya aynı anda iki istek iki kod göndermesin
+  if (gonderiliyor.has(email)) throw new Hata(429, 'Kod gönderiliyor, lütfen bekleyin.', { bekle: 60 })
+  gonderiliyor.add(email)
+  try {
+    res.json(await kodGonder(email, req.body?.kvkk === true))
+  } finally {
+    gonderiliyor.delete(email)
+  }
+})
 
-  const [[{ n }]] = await db.query('SELECT COUNT(*) n FROM giris_kodlari WHERE email = ? AND created > NOW() - INTERVAL 1 HOUR', [email])
-  if (n >= SINIR.kodSaatlik) throw new Hata(429, 'Çok fazla kod istendi. Bir saat sonra tekrar deneyin.')
+// shortcut: bellekte kilit, tek süreç için yeterli; çok süreçli çalışırsa veritabanı kilidine (GET_LOCK) geç
+const gonderiliyor = new Set()
+const EPOSTA_GUNLUK = Number(process.env.EPOSTA_GUNLUK || 300)
+
+async function kodGonder(email, kvkk) {
+  // Kod doğrulanınca satırlar silinir: bekleme dizisi baştan başlar. 24 saatten eski kodlar temizlenir.
+  await db.query('DELETE FROM giris_kodlari WHERE created < NOW() - INTERVAL 1 DAY')
+  const [[{ n, gecen }]] = await db.query(
+    'SELECT COUNT(*) n, TIMESTAMPDIFF(SECOND, MAX(created), NOW()) gecen FROM giris_kodlari WHERE email = ?',
+    [email],
+  )
+  if (n >= SINIR.kodGunluk) throw new Hata(429, 'Bu adrese son 24 saatte çok fazla kod gönderildi. Yarın tekrar deneyin ya da spam klasörüne bakın.')
+  const bekle = kodBeklemeDk(n) * 60 - (gecen ?? 0)
+  if (n > 0 && bekle > 0) throw new Hata(429, `Yeni kod için ${Math.ceil(bekle / 60)} dakika bekleyin. Önceki kod spam klasörüne düşmüş olabilir.`, { bekle })
+
   const [[var_]] = await db.query('SELECT id FROM kullanicilar WHERE email = ?', [email])
-  if (!var_ && req.body.kvkk !== true) throw new Hata(400, 'Devam etmek için aydınlatma metnini onaylayın.')
+  if (!var_ && !kvkk) throw new Hata(400, 'Devam etmek için aydınlatma metnini onaylayın.')
+
+  // Site geneli günlük sınır: sayaç önce artırılır, sınır aşıldıysa e-posta gönderilmez
+  const gun = new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10)
+  await db.query('INSERT INTO eposta_sayaci (gun, n) VALUES (?, 1) ON DUPLICATE KEY UPDATE n = n + 1', [gun])
+  const [[{ n: bugun }]] = await db.query('SELECT n FROM eposta_sayaci WHERE gun = ?', [gun])
+  if (bugun > EPOSTA_GUNLUK) throw new Hata(429, 'Bugünlük e-posta gönderim sınırına ulaşıldı. Lütfen yarın tekrar deneyin.')
 
   const kod = String(randomInt(0, 1e6)).padStart(6, '0')
   await db.query(`INSERT INTO giris_kodlari (email, kod_hash, kvkk, son) VALUES (?, ?, ?, NOW() + INTERVAL ${KOD_DK} MINUTE)`, [
     email,
     ozet(kod),
-    req.body.kvkk === true,
+    kvkk,
   ])
   await epostaGonder(
     email,
     'KTÜ Yeşil İz giriş kodu',
     `Merhaba,\n\nGiriş kodunuz: ${kod}\n\nKod ${KOD_DK} dakika geçerlidir. Bu isteği siz yapmadıysanız bu e-postayı yok sayabilirsiniz.`,
   )
-  res.json({ ok: true })
-})
+  // istemci "tekrar gönder" butonunu bu kadar saniye kilitler
+  return { ok: true, bekle: kodBeklemeDk(n + 1) * 60 }
+}
 
 giris.post('/api/giris/dogrula', async (req, res) => {
   const email = ktuEpostasi(req.body?.email)
@@ -134,10 +163,11 @@ giris.post('/api/giris/sifre', async (req, res) => {
   const sifre = String(req.body?.sifre || '')
   const yanlis = new Hata(400, 'E-posta veya şifre hatalı.')
   if (!email || !sifre) throw yanlis
-  // Hak, ilk await'ten önce ayrılır (aynı anda gelen denemeler sınırı aşamaz); doğru şifrede geri verilir,
-  // böylece yalnızca yanlışlar sayılır. Hesap kilitlense de "Şifremi unuttum" (kodla giriş) açık kalır ve kilidi kaldırır.
+  // Hak, ilk await'ten önce ayrılır (aynı anda gelen denemeler sınırı aşamaz). Hesap hakkı doğru şifrede geri verilir,
+  // böylece hesapta yalnızca yanlışlar sayılır; IP hakkı geri verilmez (saldırgan kendi hesabıyla girip sayacı sıfırlayamasın).
+  // IP sınırı geniş: kampüs Wi-Fi'ında çok öğrenci aynı IP'den çıkar. Hesap kilitlense de "Şifremi unuttum" açık kalır ve kilidi kaldırır.
   const fazla = 'Çok fazla yanlış deneme. Bir saat sonra tekrar deneyin ya da "Şifremi unuttum" ile kod alın.'
-  ipSiniri(`sifre:${req.ip}`, 30, fazla)
+  ipSiniri(`sifre:${req.ip}`, 100, fazla)
   try {
     ipSiniri(`hesap:${email}`, 10, fazla)
   } catch (err) {
@@ -149,7 +179,6 @@ giris.post('/api/giris/sifre', async (req, res) => {
   // hesap yoksa da aynı süre harcanır: hangi e-postanın kayıtlı olduğu anlaşılmasın
   const dogru = await sifreDogru(sifre, kullanici?.sifre_hash)
   if (!dogru || kullanici.email !== email) throw yanlis
-  hakGeriVer(`sifre:${req.ip}`)
   hakGeriVer(`hesap:${email}`)
   await oturumAc(res, kullanici)
 })

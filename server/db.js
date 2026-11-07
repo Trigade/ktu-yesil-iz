@@ -35,6 +35,11 @@ const TABLOLAR = [
     created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX (email, created)
   )`,
+  // Site geneli günlük e-posta sayacı (e-posta paketinin kotasını korur); gün Türkiye saatine göre
+  `CREATE TABLE IF NOT EXISTS eposta_sayaci (
+    gun DATE PRIMARY KEY,
+    n INT NOT NULL DEFAULT 0
+  )`,
   `CREATE TABLE IF NOT EXISTS oturumlar (
     token_hash CHAR(64) PRIMARY KEY,
     kullanici_id INT NOT NULL,

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api, tokenAyarla } from './api.js'
 import Pencere from './Pencere.jsx'
 
@@ -16,7 +16,18 @@ export default function Giris({ kapat, tamam }) {
   const [metinAcik, setMetinAcik] = useState(false)
   const [kod, setKod] = useState('')
   const [hata, setHata] = useState('')
+  const [bilgi, setBilgi] = useState('')
   const [bekle, setBekle] = useState(false)
+  // tekrar kod gönderme: sunucunun söylediği saniye kadar kilitli (1, 2, 3, 5, 8… dk)
+  const [tekrarZamani, setTekrarZamani] = useState(0)
+  const [simdi, setSimdi] = useState(() => Date.now())
+  const kalan = Math.max(0, Math.ceil((tekrarZamani - simdi) / 1000))
+
+  useEffect(() => {
+    if (!kalan) return
+    const t = setInterval(() => setSimdi(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [kalan])
 
   const git = (a) => {
     setHata('')
@@ -26,15 +37,30 @@ export default function Giris({ kapat, tamam }) {
   async function gonder(e, is) {
     e.preventDefault()
     setHata('')
+    setBilgi('')
     setBekle(true)
     try {
       await is()
     } catch (err) {
       setHata(err.message)
       if (asama === 'sifre' && /Kod/.test(err.message)) setAsama('kod')
+      // kod zaten gönderilmiş ve bekleme sürüyorsa kod ekranına geç: önceki kod hâlâ geçerli olabilir
+      if (err.bekle) {
+        bekleAyarla(err.bekle)
+        setAsama('kod')
+      }
     } finally {
       setBekle(false)
     }
+  }
+
+  const bekleAyarla = (sn) => {
+    setSimdi(Date.now())
+    setTekrarZamani(Date.now() + sn * 1000)
+  }
+  const kodIste = async () => {
+    const r = await api('/api/giris/kod', { method: 'POST', body: { email: eposta, kvkk: onay } })
+    bekleAyarla(r.bekle)
   }
 
   const oturum = (r) => {
@@ -55,7 +81,7 @@ export default function Giris({ kapat, tamam }) {
       />
     </label>
   )
-  const hataYaz = hata && <p className="hata">{hata}</p>
+  const hataYaz = (hata && <p className="hata">{hata}</p>) || (bilgi && <p className="kaynak">{bilgi}</p>)
 
   const ekran = {
     giris: (
@@ -81,7 +107,7 @@ export default function Giris({ kapat, tamam }) {
       <form
         onSubmit={(e) =>
           gonder(e, async () => {
-            await api('/api/giris/kod', { method: 'POST', body: { email: eposta, kvkk: onay } })
+            await kodIste()
             setKod('')
             setAsama('kod')
           })
@@ -135,8 +161,16 @@ export default function Giris({ kapat, tamam }) {
         </label>
         {hataYaz}
         <button className="birincil">Devam</button>
+        <button
+          type="button"
+          className="link"
+          disabled={kalan > 0 || bekle}
+          onClick={(e) => gonder(e, async () => (await kodIste(), setBilgi('Yeni kod gönderildi. En son gelen kodu girin.')))}
+        >
+          {kalan > 0 ? `Kod gelmedi mi? ${Math.floor(kalan / 60)}:${String(kalan % 60).padStart(2, '0')} sonra tekrar gönderebilirsiniz` : 'Kod gelmedi mi? Tekrar gönder'}
+        </button>
         <button type="button" className="link" onClick={() => git('eposta')}>
-          Kodu yeniden gönder / farklı e-posta
+          Farklı e-posta kullan
         </button>
       </form>
     ),
