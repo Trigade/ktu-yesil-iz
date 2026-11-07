@@ -83,7 +83,7 @@ Puan değerleri ve sınırlar `server/kurallar.js` dosyasında, rozetler `web/sr
 ## KVKK
 
 - Giriş ekranındaki aydınlatma metni (`web/src/Giris.jsx`) **taslaktır** ve `[SUNUCU ÜLKESİ]` yer tutucusunu içerir. Üniversitenin KVKK/hukuk birimi onaylamadan gerçek kullanıcıya açmayın.
-- Hesap, kod doğrulanınca açılır. Kullanıcı "Puanlar" ekranından hesabını ve tüm verilerini kendisi silebilir.
+- Hesap, e-postaya gelen kod doğrulanınca açılır ve kullanıcı o anda bir şifre belirler; sonraki girişler e-posta + şifreyledir (şifreler scrypt ile tuzlanıp saklanır). "Şifremi unuttum" yine e-posta koduyla yeni şifre belirletir ve açık oturumları kapatır. Kullanıcı "Puanlar" ekranından hesabını ve tüm verilerini kendisi silebilir.
 - "En yakın kutu" için konum sunucuya gönderilmez. QR okutulurken konum yalnızca o anki mesafe kontrolünde kullanılır, saklanmaz.
 - Bildirim fotoğrafları telefonda küçültülür (konum bilgisi de silinir), yalnızca görevliler görebilir ve 30 gün sonra silinir.
 

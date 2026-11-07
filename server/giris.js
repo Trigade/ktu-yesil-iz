@@ -1,5 +1,6 @@
 import { Router } from 'express'
-import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto'
+import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto'
+import { promisify } from 'node:util'
 import { db } from './db.js'
 import { epostaGonder } from './eposta.js'
 import { Hata } from './hata.js'
@@ -8,6 +9,32 @@ import { SINIR, gorevliMi, ktuEpostasi } from './kurallar.js'
 const ozet = (s) => createHash('sha256').update(s).digest('hex')
 const OTURUM_GUN = 30
 const KOD_DK = 10
+
+// Şifreler scrypt ile tuzlanıp saklanır: "tuz:özet" (hex)
+const scryptP = promisify(scrypt)
+async function sifreOzeti(sifre) {
+  const tuz = randomBytes(16).toString('hex')
+  return `${tuz}:${(await scryptP(sifre, tuz, 64)).toString('hex')}`
+}
+async function sifreDogru(sifre, kayit) {
+  const [tuz, ozet_] = String(kayit || ':').split(':')
+  const hesap = await scryptP(sifre, tuz || 'yok', 64)
+  return !!ozet_ && timingSafeEqual(hesap, Buffer.from(ozet_, 'hex'))
+}
+const sifreKontrol = (s) => {
+  if (typeof s !== 'string' || s.length < 8 || s.length > 200) throw new Hata(400, 'Şifre en az 8 karakter olmalı.')
+  return s
+}
+
+async function oturumAc(res, kullanici) {
+  const token = randomBytes(32).toString('hex')
+  await db.query(`INSERT INTO oturumlar (token_hash, kullanici_id, son) VALUES (?, ?, NOW() + INTERVAL ${OTURUM_GUN} DAY)`, [
+    ozet(token),
+    kullanici.id,
+  ])
+  await db.query('DELETE FROM oturumlar WHERE son < NOW()')
+  res.json({ token, kullanici: { id: kullanici.id, email: kullanici.email, fakulte: kullanici.fakulte, gorevli: gorevliMi(kullanici.email) } })
+}
 
 // Her istekte Bearer token varsa kullanıcıyı yükler
 export async function oturum(req, _res, next) {
@@ -72,6 +99,8 @@ giris.post('/api/giris/dogrula', async (req, res) => {
   const kod = String(req.body?.kod || '').trim()
   const yanlis = new Hata(400, 'Kod hatalı veya süresi dolmuş.')
   if (!email) throw yanlis
+  // Şifre koddan önce denetlenir: şifre yazım hatası kod hakkı harcamasın
+  const sifre = sifreKontrol(req.body?.sifre)
   ipSiniri(`dogrula:${req.ip}`)
 
   const [[k]] = await db.query('SELECT * FROM giris_kodlari WHERE email = ? AND son > NOW() ORDER BY id DESC LIMIT 1', [email])
@@ -86,13 +115,25 @@ giris.post('/api/giris/dogrula', async (req, res) => {
   const [[kullanici]] = await db.query('SELECT id, email, fakulte FROM kullanicilar WHERE email = ?', [email])
   if (kullanici?.email !== email) throw yanlis
 
-  const token = randomBytes(32).toString('hex')
-  await db.query(`INSERT INTO oturumlar (token_hash, kullanici_id, son) VALUES (?, ?, NOW() + INTERVAL ${OTURUM_GUN} DAY)`, [
-    ozet(token),
-    kullanici.id,
-  ])
-  await db.query('DELETE FROM oturumlar WHERE son < NOW()')
-  res.json({ token, kullanici: { ...kullanici, gorevli: gorevliMi(email) } })
+  // İlk kayıtta şifre oluşturulur, "şifremi unuttum"da yenilenir; eski oturumlar kapanır
+  await db.query('UPDATE kullanicilar SET sifre_hash = ? WHERE id = ?', [await sifreOzeti(sifre), kullanici.id])
+  await db.query('DELETE FROM oturumlar WHERE kullanici_id = ?', [kullanici.id])
+  await oturumAc(res, kullanici)
+})
+
+giris.post('/api/giris/sifre', async (req, res) => {
+  const email = ktuEpostasi(req.body?.email)
+  const sifre = String(req.body?.sifre || '')
+  const yanlis = new Hata(400, 'E-posta veya şifre hatalı.')
+  if (!email || !sifre) throw yanlis
+  ipSiniri(`sifre:${req.ip}`)
+  ipSiniri(`hesap:${email}`, 10)
+
+  const [[kullanici]] = await db.query('SELECT id, email, fakulte, sifre_hash FROM kullanicilar WHERE email = ?', [email])
+  // hesap yoksa da aynı süre harcanır: hangi e-postanın kayıtlı olduğu anlaşılmasın
+  const dogru = await sifreDogru(sifre, kullanici?.sifre_hash)
+  if (!dogru || kullanici.email !== email) throw yanlis
+  await oturumAc(res, kullanici)
 })
 
 giris.post('/api/cikis', async (req, res) => {

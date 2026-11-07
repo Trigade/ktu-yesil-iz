@@ -20,6 +20,7 @@ const TABLOLAR = [
     id INT AUTO_INCREMENT PRIMARY KEY,
     email VARCHAR(190) CHARACTER SET ascii COLLATE ascii_bin NOT NULL UNIQUE,
     fakulte VARCHAR(40) NOT NULL DEFAULT '',
+    sifre_hash VARCHAR(200) NULL,
     kvkk_onay DATETIME NOT NULL,
     created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
   )`,
@@ -91,6 +92,11 @@ const TABLOLAR = [
 
 export async function tablolariKur() {
   for (const t of TABLOLAR) await db.query(`${t} ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`)
+  // Şifre sütunu sonradan eklendi; canlıdaki eski tabloya da eklenir
+  const [sutun] = await db.query(
+    "SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'kullanicilar' AND COLUMN_NAME = 'sifre_hash'",
+  )
+  if (!sutun.length) await db.query('ALTER TABLE kullanicilar ADD COLUMN sifre_hash VARCHAR(200) NULL AFTER fakulte')
 }
 
 // Tablolar bir kez kurulur; başarısız olursa sonraki istekte yeniden denenir

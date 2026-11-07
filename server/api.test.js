@@ -42,10 +42,11 @@ async function istek(yol, { method = 'GET', body, token, form } = {}) {
   return { s: r.status, o: tip.includes('json') ? await r.json() : await r.arrayBuffer(), tip }
 }
 
+const SIFRE = 'gizli-sifre-1'
 async function girisYap(email) {
   assert.equal((await istek('/api/giris/kod', { method: 'POST', body: { email, kvkk: true } })).s, 200)
   const kod = gidenler.at(-1).text.match(/kodunuz: (\d+)/)[1]
-  const { s, o } = await istek('/api/giris/dogrula', { method: 'POST', body: { email, kod } })
+  const { s, o } = await istek('/api/giris/dogrula', { method: 'POST', body: { email, kod, sifre: SIFRE } })
   assert.equal(s, 200)
   return o
 }
@@ -61,18 +62,18 @@ test('API kuralları', async (t) => {
     const yeni = await istek('/api/giris/kod', { method: 'POST', body: { email: 'yeni@ogr.ktu.edu.tr' } })
     assert.equal(yeni.s, 400, 'yeni hesap KVKK onayı olmadan açılamaz')
     await istek('/api/giris/kod', { method: 'POST', body: { email: 'kod@ogr.ktu.edu.tr', kvkk: true } })
-    for (let i = 0; i < 5; i++) await istek('/api/giris/dogrula', { method: 'POST', body: { email: 'kod@ogr.ktu.edu.tr', kod: '000000' } })
+    for (let i = 0; i < 5; i++) await istek('/api/giris/dogrula', { method: 'POST', body: { email: 'kod@ogr.ktu.edu.tr', kod: '000000', sifre: SIFRE } })
     const gercek = gidenler.at(-1).text.match(/kodunuz: (\d+)/)[1]
-    const kilitli = await istek('/api/giris/dogrula', { method: 'POST', body: { email: 'kod@ogr.ktu.edu.tr', kod: gercek } })
+    const kilitli = await istek('/api/giris/dogrula', { method: 'POST', body: { email: 'kod@ogr.ktu.edu.tr', kod: gercek, sifre: SIFRE } })
     assert.equal(kilitli.s, 400, '5 yanlış denemeden sonra doğru kod da kabul edilmez')
     // aynı anda gönderilen tahminler de 5 hakkı aşamaz
     await istek('/api/giris/kod', { method: 'POST', body: { email: 'paralel@ogr.ktu.edu.tr', kvkk: true } })
     const paralelKod = gidenler.at(-1).text.match(/kodunuz: (\d+)/)[1]
     const yanlisKod = paralelKod === '000000' ? '111111' : '000000'
-    await Promise.all(Array.from({ length: 10 }, () => istek('/api/giris/dogrula', { method: 'POST', body: { email: 'paralel@ogr.ktu.edu.tr', kod: yanlisKod } })))
+    await Promise.all(Array.from({ length: 10 }, () => istek('/api/giris/dogrula', { method: 'POST', body: { email: 'paralel@ogr.ktu.edu.tr', kod: yanlisKod, sifre: SIFRE } })))
     const [[{ deneme }]] = await db.query("SELECT deneme FROM giris_kodlari WHERE email = 'paralel@ogr.ktu.edu.tr'")
     assert.equal(deneme, 5)
-    assert.equal((await istek('/api/giris/dogrula', { method: 'POST', body: { email: 'paralel@ogr.ktu.edu.tr', kod: paralelKod } })).s, 400)
+    assert.equal((await istek('/api/giris/dogrula', { method: 'POST', body: { email: 'paralel@ogr.ktu.edu.tr', kod: paralelKod, sifre: SIFRE } })).s, 400)
     assert.equal((await istek('/api/giris/kod', { method: 'POST', body: { email: 'alé@ktu.edu.tr', kvkk: true } })).s, 400, 'ASCII dışı e-posta')
 
     const [[{ n }]] = await db.query("SELECT COUNT(*) n FROM kullanicilar WHERE email = 'kod@ogr.ktu.edu.tr'")
@@ -83,6 +84,21 @@ test('API kuralları', async (t) => {
     assert.equal(ogr.kullanici.gorevli, false)
     assert.equal(gorevli.kullanici.gorevli, true)
     assert.equal((await istek('/api/ben', { token: 'yanlis' })).s, 401)
+
+    // şifreyle giriş; kısa şifre kod hakkı harcamaz
+    const sifreyle = (email, sifre) => istek('/api/giris/sifre', { method: 'POST', body: { email, sifre } })
+    assert.equal((await sifreyle('ogrenci@ogr.ktu.edu.tr', SIFRE)).s, 200)
+    assert.equal((await sifreyle('ogrenci@ogr.ktu.edu.tr', 'yanlis-sifre')).s, 400)
+    assert.equal((await sifreyle('kimse@ogr.ktu.edu.tr', SIFRE)).s, 400)
+    await istek('/api/giris/kod', { method: 'POST', body: { email: 'ogrenci@ogr.ktu.edu.tr' } })
+    const yenileKod = gidenler.at(-1).text.match(/kodunuz: (\d+)/)[1]
+    assert.equal((await istek('/api/giris/dogrula', { method: 'POST', body: { email: 'ogrenci@ogr.ktu.edu.tr', kod: yenileKod, sifre: 'kisa' } })).s, 400)
+    const yenile = await istek('/api/giris/dogrula', { method: 'POST', body: { email: 'ogrenci@ogr.ktu.edu.tr', kod: yenileKod, sifre: 'yeni-sifre-2' } })
+    assert.equal(yenile.s, 200, 'şifremi unuttum: kod ile yeni şifre')
+    assert.equal((await istek('/api/ben', { token: ogr.token })).s, 401, 'şifre yenilenince eski oturum kapanır')
+    ogr = yenile.o
+    assert.equal((await sifreyle('ogrenci@ogr.ktu.edu.tr', SIFRE)).s, 400)
+    assert.equal((await sifreyle('ogrenci@ogr.ktu.edu.tr', 'yeni-sifre-2')).s, 200)
   })
 
   await t.test('yönetim: kutu ve rehber', async () => {
