@@ -107,6 +107,11 @@ test('API kuralları', async (t) => {
     assert.equal((await sifreyle('kilit@ogr.ktu.edu.tr', SIFRE)).s, 429)
     await girisYap('kilit@ogr.ktu.edu.tr')
     assert.equal((await sifreyle('kilit@ogr.ktu.edu.tr', SIFRE)).s, 200)
+    // aynı anda gönderilen yanlış şifreler de 10 hakkı aşamaz
+    await girisYap('paralel2@ogr.ktu.edu.tr')
+    const sonuc = await Promise.all(Array.from({ length: 15 }, () => sifreyle('paralel2@ogr.ktu.edu.tr', 'yanlis-sifre')))
+    assert.equal(sonuc.filter((r) => r.s === 400).length, 10)
+    assert.equal((await sifreyle('paralel2@ogr.ktu.edu.tr', SIFRE)).s, 429)
   })
 
   await t.test('yönetim: kutu ve rehber', async () => {

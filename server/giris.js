@@ -61,16 +61,18 @@ export function gorevliGerekli(req, _res, next) {
 
 // shortcut: bellekte IP sayacı, sunucu yeniden başlayınca sıfırlanır; çok süreçli çalışırsa veritabanına taşı
 const ipSayac = new Map()
-function ipSiniri(ip, enFazla = 30) {
+function ipSiniri(ip, enFazla = 30, mesaj = 'Çok fazla deneme. Bir saat sonra tekrar deneyin.') {
   const simdi = Date.now()
   const kayit = ipSayac.get(ip)
   if (!kayit || simdi - kayit.bas > 3600 * 1000) return void ipSayac.set(ip, { bas: simdi, n: 1 })
-  if (++kayit.n > enFazla) throw new Hata(429, 'Çok fazla deneme. Bir saat sonra tekrar deneyin.')
+  if (++kayit.n > enFazla) {
+    kayit.n-- // reddedilen istek hakkı tüketmesin
+    throw new Hata(429, mesaj)
+  }
 }
-// Yalnızca başarısız denemeyi saymak için: önce bak, hata olursa say
-function sinirDolu(anahtar, enFazla) {
+const hakGeriVer = (anahtar) => {
   const kayit = ipSayac.get(anahtar)
-  return !!kayit && Date.now() - kayit.bas <= 3600 * 1000 && kayit.n >= enFazla
+  if (kayit && kayit.n > 0) kayit.n--
 }
 
 export const giris = Router()
@@ -132,18 +134,23 @@ giris.post('/api/giris/sifre', async (req, res) => {
   const sifre = String(req.body?.sifre || '')
   const yanlis = new Hata(400, 'E-posta veya şifre hatalı.')
   if (!email || !sifre) throw yanlis
-  // Yalnızca yanlış şifreler sayılır; hesap kilitlense de "Şifremi unuttum" (kodla giriş) açık kalır ve kilidi kaldırır
-  if (sinirDolu(`sifre:${req.ip}`, 30) || sinirDolu(`hesap:${email}`, 10))
-    throw new Hata(429, 'Çok fazla yanlış deneme. Bir saat sonra tekrar deneyin ya da "Şifremi unuttum" ile kod alın.')
+  // Hak, ilk await'ten önce ayrılır (aynı anda gelen denemeler sınırı aşamaz); doğru şifrede geri verilir,
+  // böylece yalnızca yanlışlar sayılır. Hesap kilitlense de "Şifremi unuttum" (kodla giriş) açık kalır ve kilidi kaldırır.
+  const fazla = 'Çok fazla yanlış deneme. Bir saat sonra tekrar deneyin ya da "Şifremi unuttum" ile kod alın.'
+  ipSiniri(`sifre:${req.ip}`, 30, fazla)
+  try {
+    ipSiniri(`hesap:${email}`, 10, fazla)
+  } catch (err) {
+    hakGeriVer(`sifre:${req.ip}`)
+    throw err
+  }
 
   const [[kullanici]] = await db.query('SELECT id, email, fakulte, sifre_hash FROM kullanicilar WHERE email = ?', [email])
   // hesap yoksa da aynı süre harcanır: hangi e-postanın kayıtlı olduğu anlaşılmasın
   const dogru = await sifreDogru(sifre, kullanici?.sifre_hash)
-  if (!dogru || kullanici.email !== email) {
-    ipSiniri(`sifre:${req.ip}`, Infinity)
-    ipSiniri(`hesap:${email}`, Infinity)
-    throw yanlis
-  }
+  if (!dogru || kullanici.email !== email) throw yanlis
+  hakGeriVer(`sifre:${req.ip}`)
+  hakGeriVer(`hesap:${email}`)
   await oturumAc(res, kullanici)
 })
 
