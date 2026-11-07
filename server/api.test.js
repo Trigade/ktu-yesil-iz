@@ -17,7 +17,7 @@ process.env.GOREVLILER = 'gorevli@ktu.edu.tr'
 delete process.env.SMTP_HOST
 
 const { app } = await import('./app.js')
-const { db, tablolariKur, rehberYukle } = await import('./db.js')
+const { db, tablolariKur, rehberYukle, testKutulariYukle } = await import('./db.js')
 const { gidenler } = await import('./eposta.js')
 
 let sunucu, adres
@@ -144,6 +144,15 @@ test('API kuralları', async (t) => {
   })
 
   await t.test('yönetim: kutu ve rehber', async () => {
+    // krokiden test kutuları açılışta bir kez yüklenir; görevli kaldırınca geri gelmez
+    const testler = (await istek('/api/kutular')).o
+    assert.equal(testler.length, 87)
+    assert.ok(testler.every((k) => k.test && k.tarif.includes('gerçek konum bilgisi taşımamaktadır')))
+    assert.equal((await istek('/api/yonetim/test-kutular', { method: 'DELETE', token: ogr.token })).s, 403)
+    assert.deepEqual((await istek('/api/yonetim/test-kutular', { method: 'DELETE', token: gorevli.token })).o, { silinen: 87 })
+    assert.equal(await testKutulariYukle(), 0, 'kaldırılan test kutuları geri yüklenmez')
+    assert.equal((await istek('/api/kutular')).o.length, 0)
+
     const kutu = { ad: 'Fen A Blok', lat: 40.9953, lon: 39.7745, turler: ['plastik', 'kagit'], tarif: 'Giriş' }
     assert.equal((await istek('/api/yonetim/kutular', { method: 'POST', body: kutu, token: ogr.token })).s, 403)
     assert.equal((await istek('/api/yonetim/kutular', { method: 'POST', body: { ...kutu, turler: ['uydurma'] }, token: gorevli.token })).s, 400)

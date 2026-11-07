@@ -1,5 +1,7 @@
+import { randomInt } from 'node:crypto'
 import mysql from 'mysql2/promise'
 import { rehberKayitlari } from './rehber-veri.js'
+import { testKutulari } from './test-kutular.js'
 
 export const db = mysql.createPool({
   host: process.env.DB_HOST || '127.0.0.1',
@@ -40,6 +42,11 @@ const TABLOLAR = [
     gun DATE PRIMARY KEY,
     n INT NOT NULL DEFAULT 0
   )`,
+  // Hazır verinin bir kez yüklendiğini hatırlar: test kutuları silinince geri gelmesin
+  `CREATE TABLE IF NOT EXISTS kurulum (
+    anahtar VARCHAR(40) PRIMARY KEY,
+    created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )`,
   `CREATE TABLE IF NOT EXISTS oturumlar (
     token_hash CHAR(64) PRIMARY KEY,
     kullanici_id INT NOT NULL,
@@ -54,6 +61,7 @@ const TABLOLAR = [
     turler VARCHAR(100) NOT NULL,
     tarif VARCHAR(500) NOT NULL DEFAULT '',
     pasif TINYINT(1) NOT NULL DEFAULT 0,
+    test TINYINT(1) NOT NULL DEFAULT 0,
     qr CHAR(12) NOT NULL UNIQUE,
     created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
   )`,
@@ -98,27 +106,60 @@ const TABLOLAR = [
 
 export async function tablolariKur() {
   for (const t of TABLOLAR) await db.query(`${t} ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`)
-  // Şifre sütunu sonradan eklendi; canlıdaki eski tabloya da eklenir
-  const [sutun] = await db.query(
-    "SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'kullanicilar' AND COLUMN_NAME = 'sifre_hash'",
-  )
-  if (!sutun.length) await db.query('ALTER TABLE kullanicilar ADD COLUMN sifre_hash VARCHAR(200) NULL AFTER fakulte')
+  // Sonradan eklenen sütunlar canlıdaki eski tablolara da eklenir
+  await sutunEkle('kullanicilar', 'sifre_hash', 'VARCHAR(200) NULL AFTER fakulte')
+  await sutunEkle('kutular', 'test', 'TINYINT(1) NOT NULL DEFAULT 0 AFTER pasif')
 }
 
-// Rehber boşsa hazır kayıtlar (server/rehber-veri.js) doğrulanmamış olarak bir kez yüklenir
-export async function rehberYukle() {
-  const [[{ n }]] = await db.query('SELECT COUNT(*) n FROM rehber')
-  if (n > 0) return 0
-  const satirlar = rehberKayitlari().map((r) => [r.ad, r.es_anlamlilar, r.kutu, r.gerekce, r.kaynak])
-  for (let i = 0; i < satirlar.length; i += 300)
-    await db.query('INSERT INTO rehber (ad, es_anlamlilar, kutu, gerekce, kaynak) VALUES ?', [satirlar.slice(i, i + 300)])
+async function sutunEkle(tablo, sutun, tanim) {
+  const [var_] = await db.query(
+    'SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?',
+    [tablo, sutun],
+  )
+  if (!var_.length) await db.query(`ALTER TABLE ${tablo} ADD COLUMN ${sutun} ${tanim}`)
+}
+
+// Hazır veriyi yalnızca bir kez ve tablo boşken yükler; anahtar önce alınır, aynı anda açılan iki süreç iki kez yüklemesin
+async function birKezYukle(anahtar, tablo, yukle) {
+  const [al] = await db.query('INSERT IGNORE INTO kurulum (anahtar) VALUES (?)', [anahtar])
+  if (!al.affectedRows) return 0
+  try {
+    const [[{ n }]] = await db.query(`SELECT COUNT(*) n FROM ${tablo}`)
+    return n > 0 ? 0 : await yukle()
+  } catch (err) {
+    await db.query('DELETE FROM kurulum WHERE anahtar = ?', [anahtar])
+    throw err
+  }
+}
+
+const topluEkle = async (sql, satirlar) => {
+  for (let i = 0; i < satirlar.length; i += 300) await db.query(sql, [satirlar.slice(i, i + 300)])
   return satirlar.length
 }
+
+// Hazır rehber (server/rehber-veri.js), doğrulanmamış olarak
+export const rehberYukle = () =>
+  birKezYukle('rehber', 'rehber', () =>
+    topluEkle(
+      'INSERT INTO rehber (ad, es_anlamlilar, kutu, gerekce, kaynak) VALUES ?',
+      rehberKayitlari().map((r) => [r.ad, r.es_anlamlilar, r.kutu, r.gerekce, r.kaynak]),
+    ),
+  )
+
+// Krokiden geçici test kutuları (server/test-kutular.js)
+export const yeniQr = () => Array.from({ length: 12 }, () => 'abcdefghijkmnpqrstuvwxyz23456789'[randomInt(32)]).join('')
+export const testKutulariYukle = () =>
+  birKezYukle('test_kutular', 'kutular', () =>
+    topluEkle(
+      'INSERT INTO kutular (ad, lat, lon, turler, tarif, test, qr) VALUES ?',
+      testKutulari().map((k) => [k.ad, k.lat, k.lon, k.turler, k.tarif, 1, yeniQr()]),
+    ),
+  )
 
 // Tablolar bir kez kurulur; başarısız olursa sonraki istekte yeniden denenir
 let kurulum = null
 export function dbHazir() {
-  kurulum ??= tablolariKur().then(rehberYukle).catch((err) => {
+  kurulum ??= tablolariKur().then(rehberYukle).then(testKutulariYukle).catch((err) => {
     kurulum = null
     throw err
   })

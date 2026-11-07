@@ -54,6 +54,17 @@ export default function Yonetim({ tur, kapat }) {
     }
   }
 
+  async function testleriKaldir() {
+    const n = liste.filter((k) => k.test).length
+    if (!confirm(`${n} test kutusu ve bunlara ait bildirimler kalıcı olarak silinsin mi? Bu geri alınamaz.`)) return
+    try {
+      await api('/api/yonetim/test-kutular', { method: 'DELETE' })
+      setYenile((x) => x + 1)
+    } catch (err) {
+      setHata(err.message)
+    }
+  }
+
   async function sil() {
     if (!confirm(`"${form.ad}" rehberden silinsin mi?`)) return
     try {
@@ -165,6 +176,11 @@ export default function Yonetim({ tur, kapat }) {
         {kutuMu ? 'Yeni kutu ekle' : 'Yeni kayıt ekle'}
       </button>
       {hata && <p className="hata">{hata}</p>}
+      {kutuMu && liste.some((k) => k.test) && (
+        <button className="ikincil tam" onClick={testleriKaldir}>
+          Krokiden eklenen test kutularını kaldır ({liste.filter((k) => k.test).length})
+        </button>
+      )}
       {!kutuMu && (
         <>
           <input type="search" placeholder="Rehberde ara…" aria-label="Rehberde ara" value={ara} onChange={(e) => setAra(e.target.value)} />

@@ -1,16 +1,14 @@
 import { Router } from 'express'
 import multer from 'multer'
-import { randomInt } from 'node:crypto'
 import { mesafe } from '../web/src/lib.js'
-import { db, kullaniciIslemi } from './db.js'
+import { db, kullaniciIslemi, yeniQr } from './db.js'
 import { girisGerekli, gorevliGerekli } from './giris.js'
 import { Hata } from './hata.js'
 import { FAKULTELER, PUAN, SINIR, SORUNLAR, TURLER, trAyBasi, trGunBasi, trHaftaBasi } from './kurallar.js'
 
 export const api = Router()
 
-const kutuJson = (k) => ({ id: k.id, ad: k.ad, konum: { lat: k.lat, lon: k.lon }, turler: k.turler.split(','), tarif: k.tarif })
-const yeniQr = () => Array.from({ length: 12 }, () => 'abcdefghijkmnpqrstuvwxyz23456789'[randomInt(32)]).join('')
+const kutuJson = (k) => ({ id: k.id, ad: k.ad, konum: { lat: k.lat, lon: k.lon }, turler: k.turler.split(','), tarif: k.tarif, test: !!k.test })
 const metin = (v, enFazla) => (typeof v === 'string' && v.trim().length <= enFazla ? v.trim() : null)
 
 // --- Herkese açık ---
@@ -238,6 +236,12 @@ api.post('/api/yonetim/kutular', gorevliGerekli, async (req, res) => {
   const k = kutuGirdisi(req.body)
   const [r] = await db.query('INSERT INTO kutular SET ?', [{ ...k, qr: yeniQr() }])
   res.json({ id: r.insertId })
+})
+
+// Krokiden yüklenen geçici test kutularını kaldırır (gerçek kutular girilince); bildirimleri de silinir
+api.delete('/api/yonetim/test-kutular', gorevliGerekli, async (_req, res) => {
+  const [r] = await db.query('DELETE FROM kutular WHERE test = 1')
+  res.json({ silinen: r.affectedRows })
 })
 
 // yeniQr: etiket sökülüp taşındıysa eski kodu geçersiz kılar (etiket yeniden basılmalı)

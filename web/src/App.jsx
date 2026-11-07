@@ -14,7 +14,7 @@ import Etiketler from './Etiketler.jsx'
 import Yonetim from './Yonetim.jsx'
 import './App.css'
 
-const MERKEZ = [40.9955, 39.7745]
+const MERKEZ = [40.9952, 39.7712] // Kanuni Kampüsü ortası
 const KUTU_TURLERI = Object.keys(TURLER).filter((t) => t !== 'genel' && t !== 'ozel')
 
 // Kutudaki QR etiketi uygulamayı ?qr=<kod> ile açar; kodu al ve adres çubuğundan temizle
@@ -157,6 +157,12 @@ export default function App() {
           </button>
         ))}
       </nav>
+
+      {kutular.some((x) => x.test) && (
+        <p className="test-notu" role="note">
+          Kutu konumları test amaçlı eklenmiştir, gerçek konum bilgisi taşımamaktadır.
+        </p>
+      )}
 
       <main>
         <MapContainer center={MERKEZ} zoom={16} className="harita">

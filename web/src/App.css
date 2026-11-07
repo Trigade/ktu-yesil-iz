@@ -43,6 +43,7 @@ header input {
 .filtreler button[aria-pressed='true'] { background: var(--renk); color: #fff; }
 
 main { position: relative; flex: 1; min-height: 0; }
+.test-notu { margin: 0; padding: 6px 16px; background: #fff4d6; color: #7a4b00; font-size: 13px; text-align: center; border-bottom: 1px solid #f0d58a; }
 .harita { height: 100%; width: 100%; }
 
 .birincil {
