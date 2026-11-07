@@ -99,6 +99,14 @@ test('API kuralları', async (t) => {
     ogr = yenile.o
     assert.equal((await sifreyle('ogrenci@ogr.ktu.edu.tr', SIFRE)).s, 400)
     assert.equal((await sifreyle('ogrenci@ogr.ktu.edu.tr', 'yeni-sifre-2')).s, 200)
+
+    // başarılı girişler sayılmaz; 10 yanlış şifre hesabı kilitler, kodla şifre yenileme kilidi açar
+    await girisYap('kilit@ogr.ktu.edu.tr')
+    for (let i = 0; i < 12; i++) assert.equal((await sifreyle('kilit@ogr.ktu.edu.tr', SIFRE)).s, 200)
+    for (let i = 0; i < 10; i++) await sifreyle('kilit@ogr.ktu.edu.tr', 'yanlis-sifre')
+    assert.equal((await sifreyle('kilit@ogr.ktu.edu.tr', SIFRE)).s, 429)
+    await girisYap('kilit@ogr.ktu.edu.tr')
+    assert.equal((await sifreyle('kilit@ogr.ktu.edu.tr', SIFRE)).s, 200)
   })
 
   await t.test('yönetim: kutu ve rehber', async () => {

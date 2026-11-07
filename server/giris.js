@@ -67,6 +67,11 @@ function ipSiniri(ip, enFazla = 30) {
   if (!kayit || simdi - kayit.bas > 3600 * 1000) return void ipSayac.set(ip, { bas: simdi, n: 1 })
   if (++kayit.n > enFazla) throw new Hata(429, 'Çok fazla deneme. Bir saat sonra tekrar deneyin.')
 }
+// Yalnızca başarısız denemeyi saymak için: önce bak, hata olursa say
+function sinirDolu(anahtar, enFazla) {
+  const kayit = ipSayac.get(anahtar)
+  return !!kayit && Date.now() - kayit.bas <= 3600 * 1000 && kayit.n >= enFazla
+}
 
 export const giris = Router()
 
@@ -118,6 +123,7 @@ giris.post('/api/giris/dogrula', async (req, res) => {
   // İlk kayıtta şifre oluşturulur, "şifremi unuttum"da yenilenir; eski oturumlar kapanır
   await db.query('UPDATE kullanicilar SET sifre_hash = ? WHERE id = ?', [await sifreOzeti(sifre), kullanici.id])
   await db.query('DELETE FROM oturumlar WHERE kullanici_id = ?', [kullanici.id])
+  ipSayac.delete(`hesap:${email}`)
   await oturumAc(res, kullanici)
 })
 
@@ -126,13 +132,18 @@ giris.post('/api/giris/sifre', async (req, res) => {
   const sifre = String(req.body?.sifre || '')
   const yanlis = new Hata(400, 'E-posta veya şifre hatalı.')
   if (!email || !sifre) throw yanlis
-  ipSiniri(`sifre:${req.ip}`)
-  ipSiniri(`hesap:${email}`, 10)
+  // Yalnızca yanlış şifreler sayılır; hesap kilitlense de "Şifremi unuttum" (kodla giriş) açık kalır ve kilidi kaldırır
+  if (sinirDolu(`sifre:${req.ip}`, 30) || sinirDolu(`hesap:${email}`, 10))
+    throw new Hata(429, 'Çok fazla yanlış deneme. Bir saat sonra tekrar deneyin ya da "Şifremi unuttum" ile kod alın.')
 
   const [[kullanici]] = await db.query('SELECT id, email, fakulte, sifre_hash FROM kullanicilar WHERE email = ?', [email])
   // hesap yoksa da aynı süre harcanır: hangi e-postanın kayıtlı olduğu anlaşılmasın
   const dogru = await sifreDogru(sifre, kullanici?.sifre_hash)
-  if (!dogru || kullanici.email !== email) throw yanlis
+  if (!dogru || kullanici.email !== email) {
+    ipSiniri(`sifre:${req.ip}`, Infinity)
+    ipSiniri(`hesap:${email}`, Infinity)
+    throw yanlis
+  }
   await oturumAc(res, kullanici)
 })
 
