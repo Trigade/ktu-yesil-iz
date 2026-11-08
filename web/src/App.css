@@ -203,11 +203,16 @@ main { position: relative; flex: 1; min-height: 0; display: flex; flex-direction
 .istatistik div { flex: 1; display: flex; flex-direction: column; padding: 12px; border-radius: 12px; background: #eef6ee; }
 .istatistik strong { font-size: 28px; color: var(--yesil-koyu); }
 .istatistik span { font-size: 13px; color: var(--soluk); }
-.rozetler { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
-.rozetler li { display: flex; flex-direction: column; gap: 2px; padding: 10px; border: 1px dashed var(--cizgi); border-radius: 12px; color: var(--soluk); font-size: 12px; }
-.rozetler li strong { font-size: 14px; }
-.rozetler li.kazanildi { border: 1px solid var(--yesil); background: #eef6ee; color: var(--yazi); }
-.rozetler li.kazanildi strong { color: var(--yesil-koyu); }
+/* Rozet vitrini: görseller bu zemine basıldı, renk görsellerle aynı kalmalı */
+.rozetler {
+  --rozet-zemin: #121b17;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px 10px;
+  margin: 0 0 12px; padding: 14px 10px; border-radius: var(--radius); background: var(--rozet-zemin); list-style: none;
+}
+.rozetler li { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; color: #9aa79f; font-size: 12px; }
+.rozetler img { width: 100%; max-width: 132px; height: auto; filter: grayscale(1) brightness(0.75); opacity: 0.55; transition: filter 0.3s, opacity 0.3s; }
+.rozetler li.kazanildi img { filter: none; opacity: 1; }
+.rozetler li.kazanildi { color: #e6efe8; font-weight: 700; }
 .lig { margin: 0; padding-left: 24px; }
 .sekmeler { display: flex; gap: 6px; margin-bottom: 12px; overflow-x: auto; }
 .sekmeler button { flex: none; padding: 6px 12px; border: 2px solid var(--yesil); border-radius: 999px; background: #fff; color: var(--yazi); font-size: 14px; cursor: pointer; }

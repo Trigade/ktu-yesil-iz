@@ -115,11 +115,11 @@ export const FAKULTELER = {
 const qrlar = (p) => p.filter((x) => x.tur === 'qr')
 
 export const ROZETLER = [
-  { ad: 'İlk Adım', aciklama: 'İlk QR okutma', kazanildi: (p) => qrlar(p).length > 0 },
-  { ad: 'Kaşif', aciklama: '5 farklı kutu okut', kazanildi: (p) => new Set(qrlar(p).map((x) => x.kutu)).size >= 5 },
-  { ad: 'Gözcü', aciklama: '3 onaylı bildirim', kazanildi: (p) => p.filter((x) => x.tur === 'bildirim').length >= 3 },
-  { ad: 'Bilge', aciklama: 'Bilgi yarışmasında tam puan (10)', kazanildi: (p) => p.some((x) => x.tur === 'bilgi' && x.puan >= 10) },
-  { ad: 'Yeşil 100', aciklama: 'Toplam 100 puan', kazanildi: (p) => p.reduce((t, x) => t + x.puan, 0) >= 100 },
+  { ad: 'İlk Adım', gorsel: 'ilk-adim', aciklama: 'İlk QR okutma', kazanildi: (p) => qrlar(p).length > 0 },
+  { ad: 'Kaşif', gorsel: 'kasif', aciklama: '5 farklı kutu okut', kazanildi: (p) => new Set(qrlar(p).map((x) => x.kutu)).size >= 5 },
+  { ad: 'Gözcü', gorsel: 'gozcu', aciklama: '3 onaylı bildirim', kazanildi: (p) => p.filter((x) => x.tur === 'bildirim').length >= 3 },
+  { ad: 'Bilge', gorsel: 'bilge', aciklama: 'Bilgi yarışmasında tam puan (10)', kazanildi: (p) => p.some((x) => x.tur === 'bilgi' && x.puan >= 10) },
+  { ad: 'Yeşil 100', gorsel: 'yesil-100', aciklama: 'Toplam 100 puan', kazanildi: (p) => p.reduce((t, x) => t + x.puan, 0) >= 100 },
 ]
 
 // Eko Sayaç: 1 adet için yaklaşık korunan su (litre) ve önlenen CO₂ (kg). Katsayılar sunum ekibinin tasarımından;

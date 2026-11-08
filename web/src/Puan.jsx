@@ -113,13 +113,17 @@ export default function Puan({ kullanici, kullaniciGuncelle, kapat, girisAc, qui
       <h3>
         Rozetler ({kazanilan}/{ROZETLER.length})
       </h3>
+      {/* Rozet görselleri koyu zemine basıldı (public/rozetler, zemin rengi --rozet-zemin); kazanılmamışlar gri */}
       <ul className="rozetler">
-        {ROZETLER.map((r) => (
-          <li key={r.ad} className={r.kazanildi(puanlar) ? 'kazanildi' : ''}>
-            <strong>{r.ad}</strong>
-            <span>{r.aciklama}</span>
-          </li>
-        ))}
+        {ROZETLER.map((r) => {
+          const var_ = r.kazanildi(puanlar)
+          return (
+            <li key={r.ad} className={var_ ? 'kazanildi' : ''}>
+              <img src={`/rozetler/${r.gorsel}.jpg`} alt={`${r.ad} rozeti${var_ ? '' : ' (henüz kazanılmadı)'}`} width="240" height="218" loading="lazy" />
+              <span>{r.aciklama}</span>
+            </li>
+          )
+        })}
       </ul>
       <button className="ikincil tam" onClick={quizAc}>
         Haftalık bilgi yarışması
