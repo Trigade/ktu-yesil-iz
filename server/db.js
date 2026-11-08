@@ -89,6 +89,18 @@ const TABLOLAR = [
     FOREIGN KEY (kutu_id) REFERENCES kutular(id) ON DELETE CASCADE,
     FOREIGN KEY (kullanici_id) REFERENCES kullanicilar(id) ON DELETE CASCADE
   )`,
+  // Eko Sayaç: QR okutmada (konum doğrulanmış) seçilen atıklar; puan vermez, yalnızca etki hesabı
+  `CREATE TABLE IF NOT EXISTS atiklar (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    kullanici_id INT NOT NULL,
+    kutu_id INT NULL,
+    atik VARCHAR(30) NOT NULL,
+    adet INT NOT NULL,
+    created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX (kullanici_id),
+    FOREIGN KEY (kullanici_id) REFERENCES kullanicilar(id) ON DELETE CASCADE,
+    FOREIGN KEY (kutu_id) REFERENCES kutular(id) ON DELETE SET NULL
+  )`,
   `CREATE TABLE IF NOT EXISTS puanlar (
     id INT AUTO_INCREMENT PRIMARY KEY,
     kullanici_id INT NOT NULL,
@@ -119,18 +131,24 @@ async function sutunEkle(tablo, sutun, tanim) {
   if (!var_.length) await db.query(`ALTER TABLE ${tablo} ADD COLUMN ${sutun} ${tanim}`)
 }
 
-// Hazır veriyi yalnızca bir kez ve tablo boşken yükler; anahtar önce alınır, aynı anda açılan iki süreç iki kez yüklemesin
-async function birKezYukle(anahtar, tablo, yukle) {
+// Bir veri adımını yalnızca bir kez çalıştırır; anahtar önce alınır, aynı anda açılan iki süreç iki kez çalıştırmasın
+async function birKez(anahtar, fn) {
   const [al] = await db.query('INSERT IGNORE INTO kurulum (anahtar) VALUES (?)', [anahtar])
   if (!al.affectedRows) return 0
   try {
-    const [[{ n }]] = await db.query(`SELECT COUNT(*) n FROM ${tablo}`)
-    return n > 0 ? 0 : await yukle()
+    return await fn()
   } catch (err) {
     await db.query('DELETE FROM kurulum WHERE anahtar = ?', [anahtar])
     throw err
   }
 }
+
+// Hazır veriyi yalnızca bir kez ve tablo boşken yükler
+const birKezYukle = (anahtar, tablo, yukle) =>
+  birKez(anahtar, async () => {
+    const [[{ n }]] = await db.query(`SELECT COUNT(*) n FROM ${tablo}`)
+    return n > 0 ? 0 : await yukle()
+  })
 
 const topluEkle = async (sql, satirlar) => {
   for (let i = 0; i < satirlar.length; i += 300) await db.query(sql, [satirlar.slice(i, i + 300)])
@@ -146,6 +164,29 @@ export const rehberYukle = () =>
     ),
   )
 
+// Organik, atık yağ, tekstil ve ilaç ayrı tür oldu: daha önce yüklenmiş, henüz doğrulanmamış hazır kayıtlar yeni türe taşınır
+export const rehberTurleriV2 = () =>
+  birKez('rehber_turler_v2', async () => {
+    let n = 0
+    for (const tur of ['organik', 'atik_yag', 'tekstil', 'ilac']) {
+      const adlar = rehberKayitlari().filter((r) => r.kutu === tur).map((r) => r.ad)
+      const [r] = await db.query("UPDATE rehber SET kutu = ? WHERE ad IN (?) AND dogrulandi = 0 AND kutu IN ('ozel', 'genel')", [tur, adlar])
+      n += r.affectedRows
+    }
+    return n
+  })
+
+// Krokideki 4 tekstil kumbarası sonradan eklendi: test kutuları hâlâ duruyorsa onlara katılır
+export const testTekstilEkle = () =>
+  birKez('test_kutular_tekstil', async () => {
+    const [[{ test, tekstil }]] = await db.query("SELECT COUNT(*) test, SUM(turler = 'tekstil') tekstil FROM kutular WHERE test = 1")
+    if (!test || Number(tekstil)) return 0
+    return topluEkle(
+      'INSERT INTO kutular (ad, lat, lon, turler, tarif, test, qr) VALUES ?',
+      testKutulari(['G']).map((k) => [k.ad, k.lat, k.lon, k.turler, k.tarif, 1, yeniQr()]),
+    )
+  })
+
 // Krokiden geçici test kutuları (server/test-kutular.js)
 export const yeniQr = () => Array.from({ length: 12 }, () => 'abcdefghijkmnpqrstuvwxyz23456789'[randomInt(32)]).join('')
 export const testKutulariYukle = () =>
@@ -159,10 +200,15 @@ export const testKutulariYukle = () =>
 // Tablolar bir kez kurulur; başarısız olursa sonraki istekte yeniden denenir
 let kurulum = null
 export function dbHazir() {
-  kurulum ??= tablolariKur().then(rehberYukle).then(testKutulariYukle).catch((err) => {
-    kurulum = null
-    throw err
-  })
+  kurulum ??= tablolariKur()
+    .then(rehberYukle)
+    .then(rehberTurleriV2)
+    .then(testKutulariYukle)
+    .then(testTekstilEkle)
+    .catch((err) => {
+      kurulum = null
+      throw err
+    })
   return kurulum
 }
 

@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import multer from 'multer'
-import { mesafe } from '../web/src/lib.js'
+import { atikSecimi, ekoToplam, mesafe } from '../web/src/lib.js'
 import { db, kullaniciIslemi, yeniQr } from './db.js'
 import { girisGerekli, gorevliGerekli } from './giris.js'
 import { Hata } from './hata.js'
@@ -160,12 +160,21 @@ api.patch('/api/bildirimler/:id', gorevliGerekli, async (req, res) => {
 // --- QR check-in: kutuya ≤50 m, aynı kutudan günde 1, günde en çok 3 kutu ---
 // Konum yalnızca bu kontrolde kullanılır, hiçbir yere kaydedilmez.
 
+// QR'ı okutan kişi kutunun adını ve türlerini görür (Eko Sayaç için ne attığını seçebilsin)
+api.get('/api/qr/:kod', girisGerekli, async (req, res) => {
+  const [[kutu]] = await db.query('SELECT ad, turler FROM kutular WHERE qr = ? AND pasif = 0', [req.params.kod])
+  if (!kutu) throw new Hata(404, 'Bu QR kodu tanınmadı.')
+  res.json({ ad: kutu.ad, turler: kutu.turler.split(',') })
+})
+
 api.post('/api/qr', girisGerekli, async (req, res) => {
   const { kod, lat, lon, dogruluk } = req.body ?? {}
   if (typeof kod !== 'string' || !Number.isFinite(lat) || !Number.isFinite(lon)) throw new Hata(400, 'Eksik bilgi.')
   if (!(dogruluk <= SINIR.qrDogruluk)) throw new Hata(400, 'Konum hassasiyeti düşük, açık alanda tekrar deneyin.')
-  const [[kutu]] = await db.query('SELECT id, ad, lat, lon FROM kutular WHERE qr = ? AND pasif = 0', [kod])
+  const [[kutu]] = await db.query('SELECT id, ad, lat, lon, turler FROM kutular WHERE qr = ? AND pasif = 0', [kod])
   if (!kutu) throw new Hata(404, 'Bu QR kodu tanınmadı.')
+  const atiklar = atikSecimi(req.body.atiklar, kutu.turler.split(','))
+  if (!atiklar) throw new Hata(400, 'Seçilen atıklar bu kutuya uygun değil (en çok 10 adet).')
   const m = mesafe({ lat, lon }, kutu)
   if (m > SINIR.qrMetre) throw new Hata(400, `Kutuya yeterince yakın değilsiniz (~${Math.round(m)} m). Kutunun yanında tekrar deneyin.`)
 
@@ -177,9 +186,25 @@ api.post('/api/qr', girisGerekli, async (req, res) => {
     if (kayitlar.some((r) => r.kutu_id === kutu.id)) throw new Hata(400, 'Bu kutudan bugün zaten puan aldınız.')
     if (kayitlar.length >= SINIR.qrGunluk) throw new Hata(429, `Bugünkü QR puanı sınırına ulaştınız (${SINIR.qrGunluk} kutu).`)
     await c.query("INSERT INTO puanlar (kullanici_id, tur, puan, kutu_id) VALUES (?, 'qr', ?, ?)", [req.kullanici.id, PUAN.qr, kutu.id])
+    if (atiklar.length)
+      await c.query('INSERT INTO atiklar (kullanici_id, kutu_id, atik, adet) VALUES ?', [
+        atiklar.map(([atik, adet]) => [req.kullanici.id, kutu.id, atik, adet]),
+      ])
     return kayitlar.length + 1
   })
-  res.json({ puan: PUAN.qr, kutu: kutu.ad, bugun })
+  res.json({ puan: PUAN.qr, kutu: kutu.ad, bugun, eko: ekoToplam(atiklar) })
+})
+
+// Eko Sayaç: kampüs toplamı herkese, kişisel toplam giriş yapana
+api.get('/api/eko', async (req, res) => {
+  const topla = async (kosul, deger) => {
+    const [rows] = await db.query(`SELECT atik, SUM(adet) n FROM atiklar ${kosul} GROUP BY atik`, deger)
+    return ekoToplam(rows.map((r) => [r.atik, Number(r.n)]))
+  }
+  res.json({
+    kampus: await topla('', []),
+    ben: req.kullanici ? await topla('WHERE kullanici_id = ?', [req.kullanici.id]) : null,
+  })
 })
 
 // --- Haftalık bilgi yarışması: doğrulanmış rehber kayıtlarından en çok 5 soru ---

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import { MapContainer, TileLayer, CircleMarker, useMap } from 'react-leaflet'
+import { MapContainer, TileLayer, CircleMarker, Marker, useMap } from 'react-leaflet'
+import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { TURLER, araRehber, enYakin, yolTarifi, yurumeDk } from './lib.js'
+import { KATMANLAR, KUTU_TURLERI, MERKEZ, TURLER, enYakin, kutuEmoji, yolTarifi, yurumeDk } from './lib.js'
 import { api, girisVar, tokenAyarla } from './api.js'
 import { konumAl } from './konum.js'
 import Giris from './Giris.jsx'
@@ -12,10 +13,32 @@ import Puan from './Puan.jsx'
 import Quiz from './Quiz.jsx'
 import Etiketler from './Etiketler.jsx'
 import Yonetim from './Yonetim.jsx'
+import Rehber, { TurEtiketi } from './Rehber.jsx'
+import Eko from './Eko.jsx'
 import './App.css'
 
-const MERKEZ = [40.9952, 39.7712] // Kanuni Kampüsü ortası
-const KUTU_TURLERI = Object.keys(TURLER).filter((t) => t !== 'genel' && t !== 'ozel')
+const SEKMELER = [
+  ['harita', '🗺️', 'Harita'],
+  ['rehber', '♻️', 'Atık Rehberi'],
+  ['eko', '💧', 'Eko Sayaç'],
+  ['hesap', '🏆', 'Hesabım'],
+]
+
+// Tercih (uydu/sokak) yalnızca bu cihazda hatırlanır; depolama kapalıysa varsayılan
+const oku = (k, v) => {
+  try {
+    return localStorage.getItem(k) ?? v
+  } catch {
+    return v
+  }
+}
+const yaz = (k, v) => {
+  try {
+    localStorage.setItem(k, v)
+  } catch {
+    /* önemsiz */
+  }
+}
 
 // Kutudaki QR etiketi uygulamayı ?qr=<kod> ile açar; kodu al ve adres çubuğundan temizle
 const QR_KOD = new URLSearchParams(location.search).get('qr')
@@ -29,27 +52,37 @@ function Odak({ hedef }) {
   return null
 }
 
-function TurEtiketi({ tur }) {
-  return (
-    <span className="etiket" style={{ background: TURLER[tur].renk }}>
-      {TURLER[tur].ad}
-    </span>
-  )
+// Damla biçimli pin; içinde kutunun cinsine uygun emoji
+const ikonlar = new Map()
+function pinIkonu(emoji, renk, secili) {
+  const anahtar = `${emoji}${renk}${secili}`
+  if (!ikonlar.has(anahtar))
+    ikonlar.set(
+      anahtar,
+      L.divIcon({
+        className: '',
+        html: `<div class="pin${secili ? ' secili' : ''}" style="--renk:${renk}"><span>${emoji}</span></div>`,
+        iconSize: [34, 34],
+        iconAnchor: [17, 41],
+      }),
+    )
+  return ikonlar.get(anahtar)
 }
 
 export default function App() {
   const [kutular, setKutular] = useState([])
   const [rehber, setRehber] = useState([])
   const [hata, setHata] = useState('')
+  const [sekme, setSekme] = useState('harita')
+  const [katman, setKatman] = useState(() => (oku('yesiliz_katman', 'sokak') === 'uydu' ? 'uydu' : 'sokak'))
   const [filtre, setFiltre] = useState(null)
-  const [sorgu, setSorgu] = useState('')
   const [secili, setSecili] = useState(null) // { kutu, m? }
   const [konum, setKonum] = useState(null)
   const [konumDurum, setKonumDurum] = useState('')
   const [kullanici, setKullanici] = useState(null)
   // kayıtlı oturum varsa sunucudan doğrulanana kadar QR akışı beklesin (yoksa giriş ekranı yanıp söner)
   const [oturumHazir, setOturumHazir] = useState(!girisVar())
-  const [pencere, setPencere] = useState(QR_KOD ? 'okut' : null) // giris | bildirim | gorevli | okut | puan | quiz | etiket
+  const [pencere, setPencere] = useState(QR_KOD ? 'okut' : null) // giris | bildirim | gorevli | okut | quiz | etiket | kutular | rehber
   const [giristenSonra, setGiristenSonra] = useState(null)
   const [veriSurumu, setVeriSurumu] = useState(0)
 
@@ -93,7 +126,8 @@ export default function App() {
     () => (filtre ? kutular.filter((k) => k.turler.includes(filtre)) : kutular),
     [kutular, filtre],
   )
-  const sonuclar = useMemo(() => araRehber(rehber, sorgu), [rehber, sorgu])
+  // yalnızca kampüste kutusu olan türler süzgeçte görünür
+  const filtreler = useMemo(() => KUTU_TURLERI.filter((t) => kutular.some((k) => k.turler.includes(t))), [kutular])
 
   function enYakiniBul(tur) {
     setKonumDurum('Konum alınıyor…')
@@ -110,9 +144,15 @@ export default function App() {
   }
 
   function rehberdenBul(tur) {
-    setSorgu('')
+    setSekme('harita')
     setFiltre(tur)
     enYakiniBul(tur)
+  }
+
+  function katmanDegistir() {
+    const yeni = katman === 'uydu' ? 'sokak' : 'uydu'
+    setKatman(yeni)
+    yaz('yesiliz_katman', yeni)
   }
 
   const k = secili?.kutu
@@ -120,43 +160,16 @@ export default function App() {
   return (
     <div className="app">
       <header>
-        <h1>
-          <img src="/logo.png" alt="" className="logo" />
-          KTÜ Yeşil İz
-        </h1>
-        <input
-          type="search"
-          value={sorgu}
-          onChange={(e) => setSorgu(e.target.value)}
-          placeholder="Bunu nereye atmalıyım? (ör. pil, fatura)"
-          aria-label="Atık ara"
-        />
+        <img src="/logo.png" alt="" className="logo" />
+        <div className="baslik">
+          <h1>KTÜ Yeşil İz</h1>
+          <span>Kampüsünü geri dönüştür 🌱</span>
+        </div>
         <div className="hesap">
           {kullanici?.gorevli && <button onClick={() => setPencere('gorevli')}>Görevli</button>}
-          <button onClick={() => setPencere('puan')}>{kullanici ? 'Hesabım' : 'Puanlar'}</button>
-          {kullanici ? (
-            <button onClick={cikis}>Çıkış</button>
-          ) : (
-            <button onClick={() => girisAc()}>Giriş</button>
-          )}
+          {kullanici ? <button onClick={cikis}>Çıkış</button> : <button onClick={() => girisAc()}>Giriş</button>}
         </div>
       </header>
-
-      <nav className="filtreler" aria-label="Atık türü filtresi">
-        <button aria-pressed={!filtre} onClick={() => setFiltre(null)}>
-          Tümü
-        </button>
-        {KUTU_TURLERI.map((t) => (
-          <button
-            key={t}
-            aria-pressed={filtre === t}
-            onClick={() => setFiltre(filtre === t ? null : t)}
-            style={{ '--renk': TURLER[t].renk }}
-          >
-            {TURLER[t].ad}
-          </button>
-        ))}
-      </nav>
 
       {kutular.some((x) => x.test) && (
         <p className="test-notu" role="note">
@@ -165,99 +178,112 @@ export default function App() {
       )}
 
       <main>
-        <MapContainer center={MERKEZ} zoom={16} className="harita">
-          <TileLayer
-            url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-            maxZoom={19}
-          />
-          {gorunen.map((x) => (
-            <CircleMarker
-              key={x.id}
-              center={[x.konum.lat, x.konum.lon]}
-              radius={x.id === k?.id ? 13 : 9}
-              pathOptions={{
-                color: '#fff',
-                weight: 2,
-                fillColor: filtre ? TURLER[filtre].renk : '#2e7d32',
-                fillOpacity: 0.95,
-              }}
-              eventHandlers={{ click: () => setSecili({ kutu: x }) }}
-            />
-          ))}
-          {konum && (
-            <CircleMarker
-              center={[konum.lat, konum.lon]}
-              radius={7}
-              pathOptions={{ color: '#fff', weight: 3, fillColor: '#1a73e8', fillOpacity: 1 }}
-            />
-          )}
-          <Odak hedef={k ? [k.konum.lat, k.konum.lon] : null} />
-        </MapContainer>
-
-        {sorgu.trim() && (
-          <section className="sonuclar" aria-live="polite">
-            {sonuclar.length === 0 && (
-              <p className="bos">Rehberde bulunamadı. Bu atık henüz eklenmemiş olabilir.</p>
-            )}
-            {sonuclar.map((r) => (
-              <article key={r.id}>
-                <div className="satir">
-                  <strong>{r.ad}</strong>
-                  <TurEtiketi tur={r.kutu} />
-                </div>
-                {r.gerekce && <p>{r.gerekce}</p>}
-                {r.kaynak && <p className="kaynak">Kaynak: {r.kaynak}</p>}
-                {!r.dogrulandi && <p className="uyari">Bu bilgi henüz biyoloji ekibince doğrulanmadı.</p>}
-                {r.kutu === 'genel' ? (
-                  <p className="kaynak">Genel çöp kutusuna atın.</p>
-                ) : r.kutu === 'ozel' ? (
-                  <p className="kaynak">Kampüs kutularına atmayın; yukarıda yazan teslim noktasına götürün.</p>
-                ) : (
-                  <button className="birincil" onClick={() => rehberdenBul(r.kutu)}>
-                    En yakın {TURLER[r.kutu].ad.toLocaleLowerCase('tr')} kutusunu bul
-                  </button>
-                )}
-              </article>
-            ))}
-          </section>
-        )}
-
-        {(hata || konumDurum) && <p className="durum">{hata || konumDurum}</p>}
-
-        {k ? (
-          <section className="kart">
-            <button className="kapat" onClick={() => setSecili(null)} aria-label="Kapat">
-              ×
-            </button>
-            <strong>{k.ad}</strong>
-            {k.tarif && <p>{k.tarif}</p>}
-            <div className="satir">
-              {k.turler.map((t) => (
-                <TurEtiketi key={t} tur={t} />
-              ))}
-            </div>
-            {secili.m != null && (
-              <p className="kaynak">
-                Kuş uçuşu ~{Math.round(secili.m)} m · yürüyerek ~{yurumeDk(secili.m)} dk
-              </p>
-            )}
-            <a className="birincil" href={yolTarifi(k.konum)} target="_blank" rel="noopener noreferrer">
-              Yol tarifi (Google Haritalar)
-            </a>
-            <button
-              className="ikincil tam"
-              onClick={() => (kullanici ? setPencere('bildirim') : girisAc('bildirim'))}
-            >
-              Sorun / istek bildir
-            </button>
-          </section>
-        ) : (
-          <button className="birincil yuzen" onClick={() => enYakiniBul(filtre)}>
-            En yakın {filtre ? TURLER[filtre].ad.toLocaleLowerCase('tr') + ' ' : ''}kutuyu bul
+        <nav className="filtreler" aria-label="Atık türü filtresi">
+          <button aria-pressed={!filtre} onClick={() => setFiltre(null)}>
+            Tümü
           </button>
+          {filtreler.map((t) => (
+            <button
+              key={t}
+              aria-pressed={filtre === t}
+              onClick={() => setFiltre(filtre === t ? null : t)}
+              style={{ '--renk': TURLER[t].renk }}
+            >
+              {TURLER[t].emoji} {TURLER[t].ad}
+            </button>
+          ))}
+        </nav>
+
+        <div className="harita-alani">
+          <MapContainer center={MERKEZ} zoom={16} className="harita">
+            <TileLayer key={katman} {...KATMANLAR[katman]} maxZoom={19} />
+            {gorunen.map((x) => (
+              <Marker
+                key={x.id}
+                position={[x.konum.lat, x.konum.lon]}
+                icon={pinIkonu(
+                  filtre ? TURLER[filtre].emoji : kutuEmoji(x.turler),
+                  filtre ? TURLER[filtre].renk : x.turler.length === 1 ? TURLER[x.turler[0]].renk : '#2e7d32',
+                  x.id === k?.id,
+                )}
+                title={x.ad}
+                alt={x.ad}
+                eventHandlers={{ click: () => setSecili({ kutu: x }) }}
+              />
+            ))}
+            {konum && (
+              <CircleMarker
+                center={[konum.lat, konum.lon]}
+                radius={7}
+                pathOptions={{ color: '#fff', weight: 3, fillColor: '#1a73e8', fillOpacity: 1 }}
+              />
+            )}
+            <Odak hedef={k ? [k.konum.lat, k.konum.lon] : null} />
+          </MapContainer>
+
+          <button className="harita-dugme" onClick={katmanDegistir} aria-label="Harita görünümünü değiştir">
+            {katman === 'uydu' ? '🗺️ Sokak' : '🛰️ Uydu'}
+          </button>
+
+          {(hata || konumDurum) && <p className="durum">{hata || konumDurum}</p>}
+
+          {k ? (
+            <section className="kart">
+              <button className="kapat" onClick={() => setSecili(null)} aria-label="Kapat">
+                ×
+              </button>
+              <strong>
+                {kutuEmoji(k.turler)} {k.ad}
+              </strong>
+              {k.tarif && <p>{k.tarif}</p>}
+              <div className="satir">
+                {k.turler.map((t) => (
+                  <TurEtiketi key={t} tur={t} />
+                ))}
+              </div>
+              {secili.m != null && (
+                <p className="kaynak">
+                  Kuş uçuşu ~{Math.round(secili.m)} m · yürüyerek ~{yurumeDk(secili.m)} dk
+                </p>
+              )}
+              <a className="birincil" href={yolTarifi(k.konum)} target="_blank" rel="noopener noreferrer">
+                Yol tarifi (Google Haritalar)
+              </a>
+              <button
+                className="ikincil tam"
+                onClick={() => (kullanici ? setPencere('bildirim') : girisAc('bildirim'))}
+              >
+                Sorun / istek bildir
+              </button>
+            </section>
+          ) : (
+            <button className="birincil yuzen" onClick={() => enYakiniBul(filtre)}>
+              🧭 En yakın {filtre ? TURLER[filtre].ad.toLocaleLowerCase('tr') + ' ' : ''}kutuyu bul
+            </button>
+          )}
+        </div>
+
+        {sekme === 'rehber' && <Rehber rehber={rehber} kutular={kutular} bul={rehberdenBul} />}
+        {sekme === 'eko' && <Eko kullanici={kullanici} />}
+        {sekme === 'hesap' && (
+          <Puan
+            sayfa
+            kullanici={kullanici}
+            kullaniciGuncelle={setKullanici}
+            girisAc={() => girisAc()}
+            quizAc={() => setPencere('quiz')}
+          />
         )}
       </main>
+
+      <nav className="alt-sekmeler" aria-label="Bölümler">
+        {SEKMELER.map(([s, emoji, ad]) => (
+          <button key={s} aria-current={sekme === s ? 'page' : undefined} onClick={() => setSekme(s)}>
+            <span aria-hidden="true">{emoji}</span>
+            {s === 'hesap' && !kullanici ? 'Yarışma' : ad}
+          </button>
+        ))}
+      </nav>
 
       {pencere === 'giris' && <Giris kapat={() => setPencere(null)} tamam={(k) => girisTamam(k, giristenSonra)} />}
       {pencere === 'bildirim' && k && <Bildirim kutu={k} kapat={() => setPencere(null)} />}
@@ -266,6 +292,7 @@ export default function App() {
           kapat={() => setPencere(null)}
           goster={(kutu) => {
             setPencere(null)
+            setSekme('harita')
             setFiltre(null)
             setSecili({ kutu })
           }}
@@ -281,16 +308,7 @@ export default function App() {
         ) : (
           <Giris kapat={() => setPencere(null)} tamam={(k) => girisTamam(k, 'okut')} />
         ))}
-      {pencere === 'puan' && (
-        <Puan
-          kullanici={kullanici}
-          kullaniciGuncelle={setKullanici}
-          kapat={() => setPencere(null)}
-          girisAc={() => girisAc('puan')}
-          quizAc={() => setPencere('quiz')}
-        />
-      )}
-      {pencere === 'quiz' && <Quiz kapat={() => setPencere('puan')} />}
+      {pencere === 'quiz' && <Quiz kapat={() => setPencere(null)} />}
       {pencere === 'etiket' && <Etiketler kapat={() => setPencere('gorevli')} />}
       {(pencere === 'kutular' || pencere === 'rehber') && (
         <Yonetim

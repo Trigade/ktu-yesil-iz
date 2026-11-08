@@ -8,7 +8,7 @@ const PUAN_TURU = { qr: 'QR okutma', bildirim: 'Onaylanan bildirim', bilgi: 'Bil
 const tarih = (t) => new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })
 
 // Giriş yapan için "Hesabım" (hesap, rozetler, bildirimler); herkes fakülte ligini görür
-export default function Puan({ kullanici, kullaniciGuncelle, kapat, girisAc, quizAc }) {
+export default function Puan({ kullanici, kullaniciGuncelle, kapat, girisAc, quizAc, sayfa }) {
   const [sekme, setSekme] = useState(kullanici ? 'hesap' : 'lig')
   const [lig, setLig] = useState([])
   const [ben, setBen] = useState({ puanlar: [], buAy: 0, kullanici: null })
@@ -50,7 +50,7 @@ export default function Puan({ kullanici, kullaniciGuncelle, kapat, girisAc, qui
       await api('/api/ben', { method: 'DELETE' })
       tokenAyarla(null)
       kullaniciGuncelle(null)
-      kapat()
+      kapat?.()
     } catch (err) {
       setHata(err.message)
     }
@@ -192,7 +192,7 @@ export default function Puan({ kullanici, kullaniciGuncelle, kapat, girisAc, qui
   )
 
   return (
-    <Pencere baslik={kullanici ? 'Hesabım' : 'Fakülte ligi'} kapat={kapat}>
+    <Pencere baslik={kullanici ? 'Hesabım' : 'Fakülteler Yarışıyor 🏆'} kapat={kapat} sayfa={sayfa}>
       {hata && <p className="hata">{hata}</p>}
       {kullanici ? (
         <nav className="sekmeler" aria-label="Hesabım bölümleri">

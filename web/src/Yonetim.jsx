@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
+import { CircleMarker, MapContainer, TileLayer, useMapEvents } from 'react-leaflet'
+import { konumAl } from './konum.js'
 import { api } from './api.js'
 import Pencere from './Pencere.jsx'
-import { TURLER, araRehber } from './lib.js'
+import { KATMANLAR, KUTU_TURLERI, MERKEZ, TURLER, araRehber } from './lib.js'
 
-const KUTU_TURLERI = Object.keys(TURLER).filter((t) => t !== 'genel' && t !== 'ozel')
 const BOS = {
   kutular: { ad: '', konum: '', turler: [], tarif: '', pasif: false },
   rehber: { ad: '', es_anlamlilar: '', kutu: 'genel', gerekce: '', kaynak: '', dogrulandi: false },
@@ -13,6 +14,33 @@ const BOS = {
 function konumOku(s) {
   const [lat, lon, fazla] = s.split(/[,\s]+/).filter(Boolean).map(Number)
   return fazla === undefined && Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null
+}
+
+// Görevli kutu konumunu uydu görüntüsünde dokunarak seçer
+function Tikla({ sec }) {
+  useMapEvents({ click: (e) => sec(e.latlng.lat, e.latlng.lng) })
+  return null
+}
+
+function KonumSec({ deger, degistir }) {
+  const k = konumOku(deger)
+  const sec = (lat, lon) => degistir(`${lat.toFixed(6)}, ${lon.toFixed(6)}`)
+  return (
+    <div className="konum-sec">
+      <MapContainer center={k ? [k.lat, k.lon] : MERKEZ} zoom={k ? 18 : 16} className="mini-harita">
+        <TileLayer {...KATMANLAR.uydu} maxZoom={19} />
+        <Tikla sec={sec} />
+        {k && <CircleMarker center={[k.lat, k.lon]} radius={8} pathOptions={{ color: '#fff', weight: 3, fillColor: '#e53935', fillOpacity: 1 }} />}
+      </MapContainer>
+      <button
+        type="button"
+        className="ikincil"
+        onClick={() => konumAl().then((c) => sec(c.latitude, c.longitude), (err) => alert(err.message))}
+      >
+        📍 Konumumu kullan
+      </button>
+    </div>
+  )
 }
 
 export default function Yonetim({ tur, kapat }) {
@@ -90,9 +118,10 @@ export default function Yonetim({ tur, kapat }) {
           {kutuMu ? (
             <>
               <label>
-                Konum (Google Haritalar → kutunun yerine sağ tık → en üstteki sayılar)
+                Konum: haritada kutunun yerine dokunun ya da Google Haritalar'dan kopyalayıp yapıştırın
                 <input required placeholder="40.9953, 39.7745" {...alan('konum')} />
               </label>
+              <KonumSec deger={form.konum} degistir={(konum) => setForm({ ...form, konum })} />
               <fieldset>
                 <legend>Türler</legend>
                 {KUTU_TURLERI.map((t) => (

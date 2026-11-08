@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { normalize, araRehber, mesafe, enYakin, ROZETLER } from './lib.js'
+import { normalize, araRehber, mesafe, enYakin, ROZETLER, KUTU_TURLERI, kutuEmoji, atikSecimi, ekoToplam, ATIKLAR } from './lib.js'
+import { TURLER as SUNUCU_TURLERI } from '../../server/kurallar.js'
 
 test('normalize Türkçe karakterleri ve büyük harfi eşitler', () => {
   assert.equal(normalize('Cips POŞETİ'), 'cips poseti')
@@ -42,4 +43,31 @@ test('rozetler puan kayıtlarından hesaplanır', () => {
     { tur: 'bilgi', puan: 40 },
   ]
   assert.deepEqual(kazanilan(p), ['İlk Adım', 'Kaşif', 'Gözcü', 'Bilge', 'Yeşil 100'])
+})
+
+test('kutu türleri sunucuyla aynı', () => {
+  assert.deepEqual(KUTU_TURLERI, SUNUCU_TURLERI)
+})
+
+test('pin emojisi kutunun cinsine göre', () => {
+  assert.equal(kutuEmoji(['pil']), '🔋')
+  assert.equal(kutuEmoji(['tekstil']), '👕')
+  assert.equal(kutuEmoji(['plastik', 'metal', 'kagit']), '🚮')
+  assert.equal(kutuEmoji(['plastik', 'kagit', 'cam', 'metal']), '♻️')
+  assert.equal(kutuEmoji(['plastik', 'kagit', 'cam', 'metal', 'pil', 'e_atik']), '🚛')
+  assert.equal(kutuEmoji(['plastik', 'metal']), '🥤')
+})
+
+test('Eko Sayaç: seçim kutuya uygun ve en çok 10 adet', () => {
+  assert.deepEqual(atikSecimi(undefined, ['plastik']), [])
+  assert.deepEqual(atikSecimi({ pet: 2, kagit: 0 }, ['plastik']), [['pet', 2]])
+  assert.equal(atikSecimi({ cam_sise: 1 }, ['plastik']), null)
+  assert.equal(atikSecimi({ pet: 6, deterjan: 5 }, ['plastik']), null)
+  assert.equal(atikSecimi({ pet: -1 }, ['plastik']), null)
+  assert.deepEqual(ekoToplam([['pet', 2], ['karton', 1]]), { su: 12, co2: 0.30000000000000004, adet: 3 })
+})
+
+test('Eko Sayaç atıkları geçerli kutu türlerinde', () => {
+  for (const a of ATIKLAR) assert.ok(KUTU_TURLERI.includes(a.tur), a.id)
+  assert.equal(new Set(ATIKLAR.map((a) => a.id)).size, ATIKLAR.length)
 })

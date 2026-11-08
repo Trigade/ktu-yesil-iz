@@ -1,13 +1,42 @@
+// Renk ve kutu adları Sıfır Atık Yönetmeliği renk kodlarına göre (sunum ekibinin tasarımıyla aynı)
 export const TURLER = {
-  plastik: { ad: 'Plastik', renk: '#e0a400' },
-  kagit: { ad: 'Kağıt', renk: '#2f6fd6' },
-  cam: { ad: 'Cam', renk: '#1f9e6e' },
-  metal: { ad: 'Metal', renk: '#7a8691' },
-  pil: { ad: 'Pil', renk: '#d64545' },
-  e_atik: { ad: 'E-Atık', renk: '#8a4fd1' },
-  genel: { ad: 'Genel atık', renk: '#4a4a4a' },
-  // kampüs kutusuna atılmaz: eczane, atık yağ, tekstil, tehlikeli atık, büyük eşya vb. teslim noktası
-  ozel: { ad: 'Özel toplama', renk: '#a0522d' },
+  kagit: { ad: 'Kağıt', kutu: 'Mavi Kutu', aciklama: 'Kağıt & Karton', renk: '#1e6fd9', emoji: '📄' },
+  plastik: { ad: 'Plastik', kutu: 'Sarı Kutu', aciklama: 'Plastik & Ambalaj', renk: '#e8b400', emoji: '🧴' },
+  cam: { ad: 'Cam', kutu: 'Yeşil Kutu', aciklama: 'Cam şişe & kavanoz', renk: '#2e9d4a', emoji: '🍾' },
+  metal: { ad: 'Metal', kutu: 'Gri Kutu', aciklama: 'Metal & Alüminyum', renk: '#7d8790', emoji: '🥫' },
+  organik: { ad: 'Organik', kutu: 'Kahverengi Kutu', aciklama: 'Organik / Kompost', renk: '#7a4b27', emoji: '🍌' },
+  pil: { ad: 'Pil', kutu: 'Atık Pil Kutusu', aciklama: 'Atık pil (tehlikeli)', renk: '#e05a1b', emoji: '🔋' },
+  e_atik: { ad: 'E-Atık', kutu: 'E-Atık Kutusu', aciklama: 'Elektronik atık', renk: '#7b3fbf', emoji: '📱' },
+  atik_yag: { ad: 'Atık Yağ', kutu: 'Atık Yağ Bidonu', aciklama: 'Bitkisel atık yağ', renk: '#b8860b', emoji: '🛢️' },
+  tekstil: { ad: 'Tekstil', kutu: 'Tekstil Kumbarası', aciklama: 'Giysi & tekstil', renk: '#d63d7a', emoji: '👕' },
+  ilac: { ad: 'İlaç', kutu: 'Atık İlaç Kutusu', aciklama: 'Atık ilaç (eczane)', renk: '#c62828', emoji: '💊' },
+  genel: { ad: 'Genel atık', kutu: 'Siyah Kutu', aciklama: 'Geri dönüşmeyen atık', renk: '#2b2b2b', emoji: '🗑️' },
+  // kampüs kutusuna atılmaz: tehlikeli atık, büyük eşya, laboratuvar atığı vb. teslim noktası
+  ozel: { ad: 'Özel toplama', kutu: 'Özel toplama', aciklama: 'Teslim noktasına götürün', renk: '#6d4c41', emoji: '⚠️' },
+}
+export const MERKEZ = [40.9952, 39.7712] // Kanuni Kampüsü ortası
+export const KATMANLAR = {
+  sokak: {
+    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  },
+  uydu: {
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    attribution: 'Uydu: Esri, Maxar, Earthstar Geographics',
+  },
+}
+
+// Kampüs kutularında bulunabilecek türler (genel ve özel toplama kutu türü değil)
+export const KUTU_TURLERI = Object.keys(TURLER).filter((t) => t !== 'genel' && t !== 'ozel')
+
+// Haritadaki pin emojisi: tek türlü kutuda o türün emojisi, karma kutularda kutunun cinsine göre
+export function kutuEmoji(turler) {
+  const s = new Set(turler)
+  if (s.size === 1) return TURLER[turler[0]]?.emoji || '♻️'
+  if (s.has('pil') && s.has('e_atik')) return '🚛' // mobil atık getirme merkezi
+  if (s.size === 2 && s.has('plastik') && s.has('metal')) return '🥤' // depozito makinesi
+  if (s.size === 3 && s.has('plastik') && s.has('metal') && s.has('kagit')) return '🚮' // üçlü sistem
+  return '♻️'
 }
 
 export const SORUNLAR = {
@@ -92,3 +121,63 @@ export const ROZETLER = [
   { ad: 'Bilge', aciklama: 'Bilgi yarışmasında tam puan (10)', kazanildi: (p) => p.some((x) => x.tur === 'bilgi' && x.puan >= 10) },
   { ad: 'Yeşil 100', aciklama: 'Toplam 100 puan', kazanildi: (p) => p.reduce((t, x) => t + x.puan, 0) >= 100 },
 ]
+
+// Eko Sayaç: 1 adet için yaklaşık korunan su (litre) ve önlenen CO₂ (kg). Katsayılar sunum ekibinin tasarımından;
+// biyoloji ekibi kaynaklarla doğrulamalı. Türler bizim rehberle uyumlu (cips paketi, karton bardak, plastik çatal genel atık
+// olduğu için listede yok; süt kutusu kâğıt).
+export const ATIKLAR = [
+  { id: 'pet', ad: 'PET şişe', emoji: '🧴', tur: 'plastik', su: 3, co2: 0.05 },
+  { id: 'plastik_kap', ad: 'Plastik kap / yoğurt kabı', emoji: '🥛', tur: 'plastik', su: 1.5, co2: 0.04 },
+  { id: 'poset', ad: 'Poşet / streç film (temiz)', emoji: '🛍️', tur: 'plastik', su: 0.5, co2: 0.02 },
+  { id: 'deterjan', ad: 'Deterjan / şampuan şişesi', emoji: '🧼', tur: 'plastik', su: 2, co2: 0.06 },
+  { id: 'kagit', ad: 'Kâğıt (10 yaprak)', emoji: '📄', tur: 'kagit', su: 1.3, co2: 0.05 },
+  { id: 'gazete', ad: 'Gazete / dergi / broşür', emoji: '📰', tur: 'kagit', su: 3, co2: 0.1 },
+  { id: 'karton', ad: 'Karton kutu', emoji: '📦', tur: 'kagit', su: 6, co2: 0.2 },
+  { id: 'defter', ad: 'Defter / kitap', emoji: '📓', tur: 'kagit', su: 5, co2: 0.15 },
+  { id: 'tetrapak', ad: 'Süt / meyve suyu kutusu', emoji: '🧃', tur: 'kagit', su: 1, co2: 0.04 },
+  { id: 'cam_sise', ad: 'Cam şişe', emoji: '🍾', tur: 'cam', su: 1, co2: 0.1 },
+  { id: 'cam_kavanoz', ad: 'Cam kavanoz', emoji: '🫙', tur: 'cam', su: 1, co2: 0.1 },
+  { id: 'teneke', ad: 'Alüminyum içecek kutusu', emoji: '🥫', tur: 'metal', su: 1.5, co2: 0.14 },
+  { id: 'konserve', ad: 'Konserve kutusu', emoji: '🥫', tur: 'metal', su: 2, co2: 0.1 },
+  { id: 'folyo', ad: 'Alüminyum folyo / tepsi (temiz)', emoji: '🍱', tur: 'metal', su: 0.5, co2: 0.05 },
+  { id: 'sprey', ad: 'Boş sprey kutusu', emoji: '🧯', tur: 'metal', su: 1, co2: 0.08 },
+  { id: 'organik', ad: 'Meyve-sebze kabuğu / yemek artığı', emoji: '🍌', tur: 'organik', su: 0, co2: 0.05 },
+  { id: 'pil', ad: 'Pil', emoji: '🔋', tur: 'pil', su: 100, co2: 0.02 },
+  { id: 'sarj_pil', ad: 'Şarjlı pil / batarya', emoji: '🪫', tur: 'pil', su: 150, co2: 0.05 },
+  { id: 'telefon', ad: 'Telefon / kulaklık / kablo', emoji: '📱', tur: 'e_atik', su: 50, co2: 1 },
+  { id: 'ampul', ad: 'LED / floresan ampul', emoji: '💡', tur: 'e_atik', su: 20, co2: 0.1 },
+  { id: 'kucuk_ev', ad: 'Küçük ev aleti', emoji: '🔌', tur: 'e_atik', su: 80, co2: 2 },
+  { id: 'atik_yag', ad: 'Kızartma yağı (1 litre)', emoji: '🛢️', tur: 'atik_yag', su: 1000, co2: 2 },
+  { id: 'kiyafet', ad: 'Kıyafet / ayakkabı', emoji: '👕', tur: 'tekstil', su: 500, co2: 2 },
+  { id: 'ilac', ad: 'Süresi geçmiş ilaç', emoji: '💊', tur: 'ilac', su: 50, co2: 0 },
+]
+// 1 duş ≈ 60 L su; 1 ağaç ≈ 0,06 kg CO₂/gün emer; ortalama araba ≈ 0,12 kg CO₂/km
+export const ESDEGER = { dusL: 60, agacGunKg: 0.06, arabaKmKg: 0.12 }
+export const QR_ATIK_SINIRI = 10 // bir QR okutmada en çok kaç adet
+
+// QR okutmada seçilen atıkları doğrular: { id: adet } → [[id, adet]]; hatalıysa null
+export function atikSecimi(secim, kutuTurleri) {
+  if (secim == null) return []
+  if (typeof secim !== 'object' || Array.isArray(secim)) return null
+  const satirlar = Object.entries(secim).filter(([, n]) => n !== 0)
+  let toplam = 0
+  for (const [id, n] of satirlar) {
+    const a = ATIKLAR.find((x) => x.id === id)
+    if (!a || !kutuTurleri.includes(a.tur) || !Number.isInteger(n) || n < 1) return null
+    toplam += n
+  }
+  return toplam <= QR_ATIK_SINIRI ? satirlar : null
+}
+
+// [[id, adet]] → { su, co2, adet }
+export function ekoToplam(satirlar) {
+  const t = { su: 0, co2: 0, adet: 0 }
+  for (const [id, n] of satirlar) {
+    const a = ATIKLAR.find((x) => x.id === id)
+    if (!a) continue
+    t.su += a.su * n
+    t.co2 += a.co2 * n
+    t.adet += n
+  }
+  return t
+}

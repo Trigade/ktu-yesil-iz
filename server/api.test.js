@@ -17,7 +17,7 @@ process.env.GOREVLILER = 'gorevli@ktu.edu.tr'
 delete process.env.SMTP_HOST
 
 const { app } = await import('./app.js')
-const { db, tablolariKur, rehberYukle, testKutulariYukle } = await import('./db.js')
+const { db, tablolariKur, rehberYukle, rehberTurleriV2, testKutulariYukle, testTekstilEkle } = await import('./db.js')
 const { gidenler } = await import('./eposta.js')
 
 let sunucu, adres
@@ -152,10 +152,25 @@ test('API kuralları', async (t) => {
   await t.test('yönetim: kutu ve rehber', async () => {
     // krokiden test kutuları açılışta bir kez yüklenir; görevli kaldırınca geri gelmez
     const testler = (await istek('/api/kutular')).o
-    assert.equal(testler.length, 87)
+    assert.equal(testler.length, 91)
+    assert.equal(testler.filter((k) => k.turler.join() === 'tekstil').length, 4)
+    // canlıdaki eski kurulum: tekstilsiz test kutuları ve eski türdeki rehber kayıtları bir kez güncellenir
+    await db.query("DELETE FROM kutular WHERE turler = 'tekstil'")
+    await db.query("DELETE FROM kurulum WHERE anahtar IN ('test_kutular_tekstil', 'rehber_turler_v2')")
+    await db.query("UPDATE rehber SET kutu = 'ozel' WHERE kutu IN ('ilac', 'atik_yag', 'tekstil')")
+    await db.query("UPDATE rehber SET kutu = 'genel' WHERE kutu = 'organik'")
+    await db.query("UPDATE rehber SET dogrulandi = 1 WHERE ad = 'Kızartma yağı'")
+    assert.equal(await testTekstilEkle(), 4)
+    assert.equal(await testTekstilEkle(), 0)
+    assert.ok((await rehberTurleriV2()) > 100)
+    const [[{ tur: dogrulanan }]] = await db.query("SELECT kutu tur FROM rehber WHERE ad = 'Kızartma yağı'")
+    assert.equal(dogrulanan, 'ozel', 'doğrulanmış kayda dokunulmaz')
+    await db.query("UPDATE rehber SET dogrulandi = 0 WHERE ad = 'Kızartma yağı'")
+    const [[{ tur: ilac }]] = await db.query("SELECT kutu tur FROM rehber WHERE ad = 'Antibiyotik'")
+    assert.equal(ilac, 'ilac')
     assert.ok(testler.every((k) => k.test && k.tarif.includes('gerçek konum bilgisi taşımamaktadır')))
     assert.equal((await istek('/api/yonetim/test-kutular', { method: 'DELETE', token: ogr.token })).s, 403)
-    assert.deepEqual((await istek('/api/yonetim/test-kutular', { method: 'DELETE', token: gorevli.token })).o, { silinen: 87 })
+    assert.deepEqual((await istek('/api/yonetim/test-kutular', { method: 'DELETE', token: gorevli.token })).o, { silinen: 91 })
     assert.equal(await testKutulariYukle(), 0, 'kaldırılan test kutuları geri yüklenmez')
     assert.equal((await istek('/api/kutular')).o.length, 0)
 
@@ -192,8 +207,20 @@ test('API kuralları', async (t) => {
     assert.equal(uzak.s, 400)
     assert.match(uzak.o.message, /yakın değilsiniz/)
     assert.equal((await istek('/api/qr', { method: 'POST', body: { kod: qr[0], ...yakin(k(0)), dogruluk: 300 }, token: ogr.token })).s, 400)
-    const ok = await istek('/api/qr', { method: 'POST', body: { kod: qr[0], ...yakin(k(0)) }, token: ogr.token })
-    assert.deepEqual(ok.o, { puan: 5, kutu: 'Kutu 0', bugun: 1 })
+    assert.deepEqual((await istek(`/api/qr/${qr[0]}`, { token: ogr.token })).o, { ad: 'Kutu 0', turler: ['plastik', 'kagit'] })
+    // Eko Sayaç: kutuya uymayan ya da 10'dan fazla atık reddedilir ve QR hakkı harcanmaz
+    for (const atiklar of [{ cam_sise: 1 }, { pet: 11 }, { pet: 1.5 }, { uydurma: 1 }, ['pet']]) {
+      assert.equal((await istek('/api/qr', { method: 'POST', body: { kod: qr[0], ...yakin(k(0)), atiklar }, token: ogr.token })).s, 400)
+    }
+    const ok = await istek('/api/qr', { method: 'POST', body: { kod: qr[0], ...yakin(k(0)), atiklar: { pet: 2, kagit: 1 } }, token: ogr.token })
+    assert.equal(ok.s, 200)
+    assert.deepEqual({ ...ok.o, eko: undefined }, { puan: 5, kutu: 'Kutu 0', bugun: 1, eko: undefined })
+    assert.equal(ok.o.eko.adet, 3)
+    assert.ok(Math.abs(ok.o.eko.su - 7.3) < 1e-9)
+    const eko = (await istek('/api/eko', { token: ogr.token })).o
+    assert.equal(eko.ben.adet, 3)
+    assert.equal(eko.kampus.adet, 3)
+    assert.equal((await istek('/api/eko')).o.ben, null, 'girişsiz yalnızca kampüs toplamı')
     assert.equal((await istek('/api/qr', { method: 'POST', body: { kod: qr[0], ...yakin(k(0)) }, token: ogr.token })).s, 400, 'aynı kutu aynı gün')
     // aynı anda gelen istekler sınırı aşmamalı
     const sonuclar = await Promise.all(

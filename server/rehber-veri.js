@@ -242,7 +242,7 @@ export const REHBER_GRUPLARI = [
   ]],
 
   // ---------------- ÖZEL TOPLAMA ----------------
-  ['ozel', 'Atık ilaç. Lavaboya, tuvalete ya da çöpe atmayın; ilaç kutusuyla birlikte eczanelerdeki atık ilaç kutusuna götürün.', ILAC, [
+  ['ilac', 'Atık ilaç. Lavaboya, tuvalete ya da çöpe atmayın; ilaç kutusuyla birlikte eczanelerdeki atık ilaç kutusuna götürün.', ILAC, [
     'Süresi geçmiş ilaç|miadı dolmuş ilaç, eski ilaç', 'Kullanılmayan ilaç|artan ilaç', 'Antibiyotik', 'Ağrı kesici|ağrı kesici hap', 'Şurup (içi dolu)', 'İlaçlı krem|merhem',
     'Göz damlası', 'Burun spreyi (ilaçlı)', 'Vitamin hapı', 'Takviye kapsülü', 'Doğum kontrol hapı', 'Fitil', 'İnhaler|astım spreyi', 'Kulak damlası',
     'İlaç blister|hap şeridi (içinde ilaç kalmış)', 'Toz ilaç|saşe ilaç', 'Bitkisel ilaç', 'Hayvan ilacı|veteriner ilacı',
@@ -250,14 +250,14 @@ export const REHBER_GRUPLARI = [
   ['ozel', 'Kesici-delici tıbbi atık. Kapaklı sert bir kaba (boş plastik şişe) koyun; eczaneye ya da sağlık kuruluşuna teslim edin. Çöpe ve geri dönüşüme atmayın.', 'Tıbbi Atıkların Kontrolü Yönetmeliği; Sıfır Atık Yönetmeliği', [
     'Şırınga|enjektör', 'İğne ucu|insülin kalemi iğnesi', 'Lanset|şeker ölçüm iğnesi', 'İnsülin kalemi', 'Serum seti', 'Kan şekeri test çubuğu (kanlı)',
   ]],
-  ['ozel', 'Bitkisel atık yağ. Lavaboya dökmeyin, suyu ve gideri kirletir. Soğuyunca plastik şişeye doldurup atık yağ toplama noktasına verin.', YAG, [
+  ['atik_yag', 'Bitkisel atık yağ. Lavaboya dökmeyin, suyu ve gideri kirletir. Soğuyunca plastik şişeye doldurup atık yağ toplama noktasına verin.', YAG, [
     'Kızartma yağı|kullanılmış yağ, atık yağ', 'Ayçiçek yağı (kullanılmış)', 'Zeytinyağı (kullanılmış)', 'Mısırözü yağı (kullanılmış)', 'Fındık yağı (kullanılmış)',
     'Kızartma tavası yağı', 'Konserve yağı|ton balığı yağı', 'Tereyağı kalıntısı (eritilmiş)', 'Margarin artığı', 'Fritöz yağı', 'Kavanoz dibindeki yağ', 'Kavurma yağı',
   ]],
   ['ozel', 'Motor yağı ve madeni yağ tehlikeli atıktır; servise ya da akaryakıt istasyonundaki atık yağ toplamaya verin.', TEH, [
     'Motor yağı|atık motor yağı', 'Şanzıman yağı', 'Fren hidroliği', 'Antifriz', 'Gres yağı', 'Zincir yağı', 'Makine yağı', 'Yağ filtresi',
   ]],
-  ['ozel', 'Tekstil. Kullanılabilir durumdaysa bağışlayın; değilse tekstil kumbarasına verin. Geri dönüşüm kutularına atmayın.', TEKS, [
+  ['tekstil', 'Tekstil. Kullanılabilir durumdaysa bağışlayın; değilse tekstil kumbarasına verin. Geri dönüşüm kutularına atmayın.', TEKS, [
     'Eski kıyafet|giysi, elbise, kıyafet', 'Tişört', 'Gömlek', 'Kot pantolon|kot, jean', 'Kazak', 'Mont|ceket, kaban', 'Etek', 'Eşofman', 'Ayakkabı', 'Spor ayakkabı',
     'Terlik', 'Çizme|bot', 'Çanta', 'Sırt çantası', 'Cüzdan (kumaş/deri)', 'Kemer', 'Şapka|bere', 'Atkı|şal', 'Kumaş eldiven', 'Nevresim', 'Çarşaf', 'Yastık kılıfı',
     'Havlu', 'Battaniye', 'Pike', 'Yorgan', 'Perde', 'Masa örtüsü', 'Kumaş parçası|kırpıntı kumaş', 'İplik|yün yumağı', 'Peluş oyuncak|pelüş, oyuncak ayı',
@@ -279,7 +279,7 @@ export const REHBER_GRUPLARI = [
     'Kültür tüpü', 'Santrifüj tüpü|eppendorf', 'Numune kabı|numune tüpü', 'Lam lamel', 'Kontamine eldiven', 'Formaldehit/formol|formol', 'Etidyum bromür jeli',
     'Agar besiyeri', 'Biyolojik numune', 'Diseksiyon artığı', 'Lab kâğıt havlu (kimyasallı)', 'Kromatografi kâğıdı', 'Kuvet|küvet', 'Damlalık',
   ]],
-  ['genel', 'Organik (yiyecek ve bitki) atık. Kampüste kompost ya da organik atık kutusu varsa oraya; yoksa genel atığa. Geri dönüşüm kutularına atmayın, diğer atıkları kirletir.', SA, [
+  ['organik', 'Organik (yiyecek ve bitki) atık. Kampüste kompost ya da organik atık kutusu varsa oraya; yoksa genel atığa. Geri dönüşüm kutularına atmayın, diğer atıkları kirletir.', SA, [
     'Meyve kabuğu|portakal kabuğu, muz kabuğu, elma kabuğu', 'Sebze artığı|sebze kabuğu', 'Çay posası|demlik çayı', 'Kahve telvesi|kahve posası', 'Yumurta kabuğu',
     'Ekmek artığı|bayat ekmek', 'Yemek artığı|tabak artığı', 'Kemik|tavuk kemiği', 'Meyve çekirdeği|zeytin çekirdeği, kayısı çekirdeği', 'Kabuklu yemiş kabuğu|fındık kabuğu, ceviz kabuğu, çekirdek kabuğu',
     'Kuru yaprak|yaprak', 'Kesme çiçek|solmuş çiçek', 'Saksı bitkisi (ölü)', 'Çim artığı', 'Karpuz kabuğu', 'Kavun kabuğu', 'Soğan kabuğu', 'Patates kabuğu',
