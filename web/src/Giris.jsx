@@ -3,7 +3,7 @@ import { api, tokenAyarla } from './api.js'
 import Pencere from './Pencere.jsx'
 
 // TASLAK: üniversitenin KVKK/hukuk birimi onaylamadan yayına alınmamalı.
-const AYDINLATMA = `KTÜ Yeşil İz uygulaması, kutu bildirimi ve puan sistemi için yalnızca KTÜ e-posta adresinizi, gönderdiğiniz bildirimleri (kutu, sorun türü, açıklama, isteğe bağlı fotoğraf) ve onay tarihinizi işler. Şifreniz geri çevrilemez biçimde (özet olarak) saklanır. Kazandığınız puanlar kaynağı ve tarihiyle kaydedilir. Fakültenizi seçerseniz fakülte ligi için fakülteniz de işlenir; ligde yalnızca fakülte toplamları gösterilir. "En yakın kutu" için konumunuz sunucuya gönderilmez. Kutu QR kodu okuttuğunuzda konumunuz yalnızca kutuya yakınlığınızı o an doğrulamak için sunucuya gönderilir ve kaydedilmez. Bildirim fotoğrafları 30 gün sonra otomatik silinir. Verileriniz yalnızca kampüs atık yönetimi amacıyla kullanılır, üçüncü kişilerle paylaşılmaz ve barındırma hizmeti sağlayıcısının (Hostinger, [SUNUCU ÜLKESİ]) sunucularında saklanır. Hesabınızı ve tüm verilerinizi "Puanlar" ekranından istediğiniz zaman silebilirsiniz.`
+const AYDINLATMA = `KTÜ Yeşil İz uygulaması, kutu bildirimi ve puan sistemi için yalnızca e-posta adresinizi, gönderdiğiniz bildirimleri (kutu, sorun türü, açıklama, isteğe bağlı fotoğraf) ve onay tarihinizi işler. Şifreniz geri çevrilemez biçimde (özet olarak) saklanır. Kazandığınız puanlar kaynağı ve tarihiyle kaydedilir. Fakültenizi seçerseniz fakülte ligi için fakülteniz de işlenir; ligde yalnızca fakülte toplamları gösterilir. "En yakın kutu" için konumunuz sunucuya gönderilmez. Kutu QR kodu okuttuğunuzda konumunuz yalnızca kutuya yakınlığınızı o an doğrulamak için sunucuya gönderilir ve kaydedilmez. Bildirim fotoğrafları 30 gün sonra otomatik silinir. Verileriniz yalnızca kampüs atık yönetimi amacıyla kullanılır, üçüncü kişilerle paylaşılmaz ve barındırma hizmeti sağlayıcısının (Hostinger, [SUNUCU ÜLKESİ]) sunucularında saklanır. Hesabınızı ve tüm verilerinizi "Puanlar" ekranından istediğiniz zaman silebilirsiniz.`
 
 // Aşamalar: giris (e-posta + şifre) → kayıt/unuttum: eposta → kod → sifre
 export default function Giris({ kapat, tamam }) {
@@ -70,14 +70,14 @@ export default function Giris({ kapat, tamam }) {
 
   const epostaAlani = (
     <label>
-      KTÜ e-posta adresiniz
+      E-posta adresiniz
       <input
         type="email"
         required
         autoComplete="username"
         value={eposta}
         onChange={(e) => setEposta(e.target.value)}
-        placeholder="ad.soyad@ogr.ktu.edu.tr"
+        placeholder="ornek@ogr.ktu.edu.tr"
       />
     </label>
   )

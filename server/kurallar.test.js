@@ -1,8 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { kodBeklemeDk, ktuEpostasi, trGunBasi, trHaftaBasi, trAyBasi } from './kurallar.js'
+import { epostaKontrol, kodBeklemeDk, trGunBasi, trHaftaBasi, trAyBasi } from './kurallar.js'
 
-test('yalnızca KTÜ e-postaları kabul edilir', () => {
+test('yalnızca KTÜ modu açıkken yalnızca KTÜ e-postaları kabul edilir', () => {
+  const ktuEpostasi = (e) => epostaKontrol(e, true)
   assert.equal(ktuEpostasi(' Ali.Veli@OGR.ktu.edu.tr '), 'ali.veli@ogr.ktu.edu.tr')
   assert.equal(ktuEpostasi('hoca@ktu.edu.tr'), 'hoca@ktu.edu.tr')
   assert.equal(ktuEpostasi('a@sahte-ktu.edu.tr'), null)
@@ -25,4 +26,14 @@ test('Türkiye günü, haftası ve ayı UTC+3 ile hesaplanır', () => {
 
 test('tekrar kod bekleme süresi Fibonacci ile büyür', () => {
   assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map(kodBeklemeDk), [0, 1, 2, 3, 5, 8, 13])
+})
+
+test('varsayılan modda her geçerli e-posta kabul edilir', () => {
+  assert.equal(epostaKontrol(' Ali@Gmail.com '), 'ali@gmail.com')
+  assert.equal(epostaKontrol('a.b+c@ogr.ktu.edu.tr'), 'a.b+c@ogr.ktu.edu.tr')
+  assert.equal(epostaKontrol('a@localhost'), null, 'alan adında nokta olmalı')
+  assert.equal(epostaKontrol('a@b@gmail.com'), null)
+  assert.equal(epostaKontrol('alé@gmail.com'), null, 'ASCII dışı harf yok')
+  assert.equal(epostaKontrol('a@gmaıl.com'), null, 'alan adında da ASCII')
+  assert.equal(epostaKontrol('ali@gmail..com'), null)
 })

@@ -58,7 +58,13 @@ test('API kuralları', async (t) => {
   const qr = []
 
   await t.test('giriş', async () => {
-    assert.equal((await istek('/api/giris/kod', { method: 'POST', body: { email: 'a@gmail.com', kvkk: true } })).s, 400)
+    // şimdilik her e-posta kabul; SADECE_KTU=1 iken yalnızca KTÜ
+    assert.equal((await istek('/api/giris/kod', { method: 'POST', body: { email: 'disari@gmail.com', kvkk: true } })).s, 200)
+    process.env.SADECE_KTU = '1'
+    const ktuDisi = await istek('/api/giris/kod', { method: 'POST', body: { email: 'a@gmail.com', kvkk: true } })
+    delete process.env.SADECE_KTU
+    assert.equal(ktuDisi.s, 400)
+    assert.match(ktuDisi.o.message, /ktu\.edu\.tr/)
     const yeni = await istek('/api/giris/kod', { method: 'POST', body: { email: 'yeni@ogr.ktu.edu.tr' } })
     assert.equal(yeni.s, 400, 'yeni hesap KVKK onayı olmadan açılamaz')
     await istek('/api/giris/kod', { method: 'POST', body: { email: 'kod@ogr.ktu.edu.tr', kvkk: true } })

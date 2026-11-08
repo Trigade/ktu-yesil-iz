@@ -16,12 +16,15 @@ export function kodBeklemeDk(n) {
   return n > 0 ? a : 0
 }
 const ALAN_ADLARI = ['ogr.ktu.edu.tr', 'ktu.edu.tr']
+// SADECE_KTU=1 ise yalnızca KTÜ adresleri kabul edilir; şimdilik kapalı, her e-posta ile girilebilir
+export const sadeceKtu = () => process.env.SADECE_KTU === '1'
 
-export function ktuEpostasi(email) {
+export function epostaKontrol(email, yalnizKtu = sadeceKtu()) {
   const e = String(email || '').trim().toLowerCase()
   const [ad, alan, fazla] = e.split('@')
   // yalnızca ASCII: veritabanında "é" ile "e" gibi harfler aynı hesap sayılmasın
-  return /^[a-z0-9._%+-]+$/.test(ad || '') && fazla === undefined && ALAN_ADLARI.includes(alan) && e.length <= 190 ? e : null
+  const alanGecerli = yalnizKtu ? ALAN_ADLARI.includes(alan) : /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(alan || '')
+  return /^[a-z0-9._%+-]+$/.test(ad || '') && fazla === undefined && alanGecerli && e.length <= 190 ? e : null
 }
 
 export function gorevliMi(email) {

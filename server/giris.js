@@ -4,7 +4,7 @@ import { promisify } from 'node:util'
 import { db } from './db.js'
 import { epostaGonder } from './eposta.js'
 import { Hata } from './hata.js'
-import { SINIR, gorevliMi, kodBeklemeDk, ktuEpostasi } from './kurallar.js'
+import { SINIR, epostaKontrol, gorevliMi, kodBeklemeDk, sadeceKtu } from './kurallar.js'
 
 const ozet = (s) => createHash('sha256').update(s).digest('hex')
 const OTURUM_GUN = 30
@@ -78,8 +78,12 @@ const hakGeriVer = (anahtar) => {
 export const giris = Router()
 
 giris.post('/api/giris/kod', async (req, res) => {
-  const email = ktuEpostasi(req.body?.email)
-  if (!email) throw new Hata(400, 'Yalnızca @ogr.ktu.edu.tr veya @ktu.edu.tr adresleriyle giriş yapılabilir.')
+  const email = epostaKontrol(req.body?.email)
+  if (!email)
+    throw new Hata(
+      400,
+      sadeceKtu() ? 'Yalnızca @ogr.ktu.edu.tr veya @ktu.edu.tr adresleriyle giriş yapılabilir.' : 'Geçerli bir e-posta adresi girin (Türkçe karakter olmadan).',
+    )
   ipSiniri(`kod:${req.ip}`)
   // aynı e-postaya aynı anda iki istek iki kod göndermesin
   if (gonderiliyor.has(email)) throw new Hata(429, 'Kod gönderiliyor, lütfen bekleyin.', { bekle: 60 })
@@ -133,7 +137,7 @@ async function kodGonder(email, kvkk) {
 }
 
 giris.post('/api/giris/dogrula', async (req, res) => {
-  const email = ktuEpostasi(req.body?.email)
+  const email = epostaKontrol(req.body?.email)
   const kod = String(req.body?.kod || '').trim()
   const yanlis = new Hata(400, 'Kod hatalı veya süresi dolmuş.')
   if (!email) throw yanlis
@@ -161,7 +165,7 @@ giris.post('/api/giris/dogrula', async (req, res) => {
 })
 
 giris.post('/api/giris/sifre', async (req, res) => {
-  const email = ktuEpostasi(req.body?.email)
+  const email = epostaKontrol(req.body?.email)
   const sifre = String(req.body?.sifre || '')
   const yanlis = new Hata(400, 'E-posta veya şifre hatalı.')
   if (!email || !sifre) throw yanlis
