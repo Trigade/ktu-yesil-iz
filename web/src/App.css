@@ -137,6 +137,21 @@ main { position: relative; flex: 1; min-height: 0; }
 .rozetler li.kazanildi { border: 1px solid var(--yesil); background: #eef6ee; color: var(--yazi); }
 .rozetler li.kazanildi strong { color: var(--yesil-koyu); }
 .lig { margin: 0; padding-left: 24px; }
+.sekmeler { display: flex; gap: 6px; margin-bottom: 12px; overflow-x: auto; }
+.sekmeler button { flex: none; padding: 6px 12px; border: 2px solid var(--yesil); border-radius: 999px; background: #fff; color: var(--yazi); font-size: 14px; cursor: pointer; }
+.sekmeler button[aria-pressed='true'] { background: var(--yesil); color: #fff; }
+.bilgiler { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0 0 12px; font-size: 14px; }
+.bilgiler dt { color: var(--soluk); }
+.bilgiler dd { margin: 0; overflow-wrap: anywhere; }
+.gecmis { margin: 0 0 12px; padding: 0; list-style: none; }
+.gecmis li { display: flex; align-items: baseline; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--cizgi); font-size: 14px; }
+.gecmis li > :first-child { flex: 1; }
+.bildirimlerim li { flex-direction: column; align-items: stretch; gap: 2px; }
+.bildirimlerim p { margin: 2px 0 0; }
+.durum-etiketi { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #eee; color: #555; }
+.durum-etiketi.onaylandi { background: #e3f3e3; color: #1b5e20; }
+.durum-etiketi.reddedildi { background: #fde7e7; color: #8c1d18; }
+.durum-etiketi.bekliyor { background: #fff4d6; color: #7a4b00; }
 .lig li { padding: 6px 0; border-bottom: 1px solid var(--cizgi); }
 .lig li span:first-child { display: inline-block; min-width: 55%; }
 .lig li strong { display: inline-block; min-width: 3em; }

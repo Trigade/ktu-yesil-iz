@@ -133,7 +133,7 @@ export default function App() {
         />
         <div className="hesap">
           {kullanici?.gorevli && <button onClick={() => setPencere('gorevli')}>Görevli</button>}
-          <button onClick={() => setPencere('puan')}>Puanlar</button>
+          <button onClick={() => setPencere('puan')}>{kullanici ? 'Hesabım' : 'Puanlar'}</button>
           {kullanici ? (
             <button onClick={cikis}>Çıkış</button>
           ) : (
@@ -249,7 +249,7 @@ export default function App() {
               className="ikincil tam"
               onClick={() => (kullanici ? setPencere('bildirim') : girisAc('bildirim'))}
             >
-              Sorun bildir (dolu, hasarlı…)
+              Sorun / istek bildir
             </button>
           </section>
         ) : (

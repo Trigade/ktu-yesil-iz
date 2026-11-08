@@ -14,6 +14,7 @@ export const SORUNLAR = {
   dolu: 'Kutu dolu',
   hasarli: 'Kutu hasarlı / kırık',
   etiket: 'Etiket yok / okunmuyor',
+  istek: 'İstek / öneri (yeni kutu, ek tür…)',
   diger: 'Diğer',
 }
 

@@ -3,7 +3,7 @@
 export const PUAN = { qr: 5, bildirim: 10, bilgiDogru: 2 }
 export const SINIR = { qrMetre: 50, qrDogruluk: 100, qrGunluk: 3, bildirimGunluk: 10, kodGunluk: 6, kodDeneme: 5 }
 export const TURLER = ['plastik', 'kagit', 'cam', 'metal', 'pil', 'e_atik']
-export const SORUNLAR = ['dolu', 'hasarli', 'etiket', 'diger']
+export const SORUNLAR = ['dolu', 'hasarli', 'etiket', 'istek', 'diger']
 // TASLAK liste: web/src/lib.js → FAKULTELER ile aynı anahtarlar
 export const FAKULTELER = [
   'dis_hekimligi', 'eczacilik', 'edebiyat', 'fen', 'iibf', 'ilahiyat', 'mimarlik',

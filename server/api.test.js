@@ -227,6 +227,20 @@ test('API kuralları', async (t) => {
       await istek(`/api/bildirimler/${liste[0].id}`, { method: 'PATCH', body: { durum }, token: gorevli.token })
     const ben = (await istek('/api/ben', { token: ogr.token })).o
     assert.deepEqual(ben.puanlar.filter((p) => p.tur === 'bildirim').map((p) => p.puan), [10], 'yeniden onay ikinci puan vermez')
+    assert.ok(ben.kullanici.uyelik, 'üyelik tarihi döner')
+
+    // kullanıcı yalnızca kendi bildirimlerini görür; fotoğrafın kendisi dönmez
+    const istekForm = new FormData()
+    istekForm.set('kutu', kutular[2].id)
+    istekForm.set('tur', 'istek')
+    istekForm.set('aciklama', 'Buraya cam kutusu da konsun')
+    assert.equal((await istek('/api/bildirimler', { method: 'POST', form: istekForm, token: ogr.token })).s, 200)
+    const benim = (await istek('/api/ben/bildirimler', { token: ogr.token })).o
+    assert.deepEqual(benim.map((b) => [b.tur, b.durum, b.foto]), [['istek', '', false], ['dolu', 'onaylandi', true]])
+    assert.equal(benim[1].kutu, kutular[1].ad)
+    assert.ok(!JSON.stringify(benim).includes('ffd8'), 'fotoğraf verisi yok')
+    assert.equal((await istek('/api/ben/bildirimler', { token: gorevli.token })).o.length, 0, 'başkasının bildirimi görünmez')
+    assert.equal((await istek('/api/ben/bildirimler')).s, 401)
   })
 
   await t.test('bilgi yarışması', async () => {

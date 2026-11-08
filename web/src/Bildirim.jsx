@@ -54,7 +54,7 @@ export default function Bildirim({ kutu, kapat }) {
   }
 
   return (
-    <Pencere baslik={`Sorun bildir: ${kutu.ad}`} kapat={kapat}>
+    <Pencere baslik={`Bildirim: ${kutu.ad}`} kapat={kapat}>
       <form onSubmit={gonder}>
         <fieldset>
           <legend>Sorun nedir?</legend>

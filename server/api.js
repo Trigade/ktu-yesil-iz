@@ -41,11 +41,23 @@ api.get('/api/ben', girisGerekli, async (req, res) => {
     req.kullanici.id,
   ])
   const ay = trAyBasi()
+  const [[{ created }]] = await db.query('SELECT created FROM kullanicilar WHERE id = ?', [req.kullanici.id])
   res.json({
-    kullanici: req.kullanici,
+    kullanici: { ...req.kullanici, uyelik: created },
     puanlar,
     buAy: puanlar.filter((p) => p.created >= ay).reduce((t, p) => t + p.puan, 0),
   })
+})
+
+// Kullanıcının kendi bildirimleri ve durumları (fotoğrafın kendisi dönmez, yalnızca var/yok)
+api.get('/api/ben/bildirimler', girisGerekli, async (req, res) => {
+  const [rows] = await db.query(
+    `SELECT b.id, b.tur, b.aciklama, b.durum, b.created, b.foto IS NOT NULL AS foto, k.ad AS kutu
+     FROM bildirimler b JOIN kutular k ON k.id = b.kutu_id
+     WHERE b.kullanici_id = ? ORDER BY b.id DESC LIMIT 100`,
+    [req.kullanici.id],
+  )
+  res.json(rows.map((r) => ({ ...r, foto: !!r.foto })))
 })
 
 // Fakülte bir kez seçilir (lig için fakülte değiştirip puan taşımayı önler)
