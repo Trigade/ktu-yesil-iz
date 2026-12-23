@@ -1,3 +1,4 @@
+import Simge from './Simge.jsx'
 import { useEffect, useState } from 'react'
 import { api, tokenAyarla } from './api.js'
 import Pencere from './Pencere.jsx'
@@ -62,6 +63,34 @@ export default function Puan({ kullanici, kullaniciGuncelle, kapat, girisAc, qui
 
   const hesap = (
     <>
+      <div className="istatistik">
+        <strong>{toplam} puan</strong>
+        <span>Bu ay <b>+{buAy}</b></span>
+      </div>
+
+      <h3 className="rozet-baslik">
+        Rozetlerim <span>{kazanilan} / {ROZETLER.length}</span>
+      </h3>
+      <ul className="rozetler">
+        {ROZETLER.map((r) => {
+          const var_ = r.kazanildi(puanlar)
+          return (
+            <li key={r.ad} className={var_ ? 'kazanildi' : ''}>
+              <div className="madalya">
+                <i className={`rozet ${r.gorsel}`} aria-hidden="true" />
+                {!var_ && <b aria-label="Henüz kazanılmadı" role="img"><Simge ad="kilit" /></b>}
+              </div>
+              <strong>{r.ad}</strong>
+              <span>{r.aciklama}</span>
+            </li>
+          )
+        })}
+      </ul>
+      <button className="ikincil tam" onClick={quizAc}>
+        Haftalık bilgi yarışması
+      </button>
+
+      <h3>Hesap bilgileri</h3>
       <dl className="bilgiler">
         <dt>E-posta</dt>
         <dd>{kullanici?.email}</dd>
@@ -98,36 +127,6 @@ export default function Puan({ kullanici, kullaniciGuncelle, kapat, girisAc, qui
           <p className="kaynak">Fakülte bir kez seçilir, sonradan değiştirilemez.</p>
         </>
       )}
-
-      <div className="istatistik">
-        <div>
-          <strong>{toplam}</strong>
-          <span>toplam puan</span>
-        </div>
-        <div>
-          <strong>{buAy}</strong>
-          <span>bu ay</span>
-        </div>
-      </div>
-
-      <h3>
-        Rozetler ({kazanilan}/{ROZETLER.length})
-      </h3>
-      {/* Rozet görselleri koyu zemine basıldı (public/rozetler, zemin rengi --rozet-zemin); kazanılmamışlar gri */}
-      <ul className="rozetler">
-        {ROZETLER.map((r) => {
-          const var_ = r.kazanildi(puanlar)
-          return (
-            <li key={r.ad} className={var_ ? 'kazanildi' : ''}>
-              <img src={`/rozetler/${r.gorsel}.jpg`} alt={`${r.ad} rozeti${var_ ? '' : ' (henüz kazanılmadı)'}`} width="240" height="218" loading="lazy" />
-              <span>{r.aciklama}</span>
-            </li>
-          )
-        })}
-      </ul>
-      <button className="ikincil tam" onClick={quizAc}>
-        Haftalık bilgi yarışması
-      </button>
 
       <h3>Puan geçmişi</h3>
       {puanlar.length === 0 ? (
@@ -196,7 +195,7 @@ export default function Puan({ kullanici, kullaniciGuncelle, kapat, girisAc, qui
   )
 
   return (
-    <Pencere baslik={kullanici ? 'Hesabım' : 'Fakülteler Yarışıyor 🏆'} kapat={kapat} sayfa={sayfa}>
+    <Pencere baslik={kullanici ? 'Hesabım' : 'Fakülteler Yarışıyor'} kapat={kapat} sayfa={sayfa}>
       {hata && <p className="hata">{hata}</p>}
       {kullanici ? (
         <nav className="sekmeler" aria-label="Hesabım bölümleri">

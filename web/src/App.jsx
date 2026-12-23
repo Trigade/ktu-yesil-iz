@@ -1,3 +1,5 @@
+import { donusumYolu, pinYollari } from './haritaSimgeleri.js'
+import Simge from './Simge.jsx'
 import { useEffect, useMemo, useState } from 'react'
 import { MapContainer, TileLayer, CircleMarker, Marker, Polyline, useMap } from 'react-leaflet'
 import L from 'leaflet'
@@ -19,10 +21,10 @@ import Eko from './Eko.jsx'
 import './App.css'
 
 const SEKMELER = [
-  ['harita', '🗺️', 'Harita'],
-  ['rehber', '♻️', 'Atık Rehberi'],
-  ['eko', '💧', 'Eko Sayaç'],
-  ['hesap', '🏆', 'Hesabım'],
+  ['harita', 'Harita'],
+  ['rehber', 'Atık Rehberi'],
+  ['eko', 'Eko Sayaç'],
+  ['hesap', 'Hesabım'],
 ]
 
 // Tercih (uydu/sokak) yalnızca bu cihazda hatırlanır; depolama kapalıysa varsayılan
@@ -63,7 +65,7 @@ function RotaOdak({ nokta }) {
   return null
 }
 
-// Damla biçimli pin; içinde kutunun cinsine uygun emoji
+// Damla biçimli pin; kutu türüne göre renkli geri dönüşüm simgesi
 const ikonlar = new Map()
 function pinIkonu(emoji, renk, secili) {
   const anahtar = `${emoji}${renk}${secili}`
@@ -72,7 +74,7 @@ function pinIkonu(emoji, renk, secili) {
       anahtar,
       L.divIcon({
         className: '',
-        html: `<div class="pin${secili ? ' secili' : ''}" style="--renk:${renk}"><span>${emoji}</span></div>`,
+        html: `<div class="pin${secili ? ' secili' : ''}" style="--renk:${renk}"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${pinYollari[emoji] ?? donusumYolu}"/></svg></span></div>`,
         iconSize: [34, 34],
         iconAnchor: [17, 41],
       }),
@@ -187,10 +189,9 @@ export default function App() {
   return (
     <div className="app">
       <header>
-        <img src="/logo.png" alt="" className="logo" />
+        <img className="logo" src="/logo.svg" width="34" height="34" alt="" />
         <div className="baslik">
           <h1>KTÜ Yeşil İz</h1>
-          <span>Kampüsünü geri dönüştür 🌱</span>
         </div>
         <div className="hesap">
           {kullanici?.izinler?.length > 0 && <button onClick={() => setPencere('gorevli')}>Yönetim</button>}
@@ -210,13 +211,13 @@ export default function App() {
               onClick={() => setFiltre(filtre === t ? null : t)}
               style={{ '--renk': TURLER[t].renk }}
             >
-              {TURLER[t].emoji} {TURLER[t].ad}
+              <i className="nokta" /> {TURLER[t].ad}
             </button>
           ))}
         </nav>
 
         <div className="harita-alani">
-          <MapContainer center={MERKEZ} zoom={16} className="harita">
+          <MapContainer center={MERKEZ} zoom={16} className={`harita ${katman}`}>
             <TileLayer key={katman} {...KATMANLAR[katman]} maxZoom={19} />
             {gorunen.map((x) => (
               <Marker
@@ -224,7 +225,7 @@ export default function App() {
                 position={[x.konum.lat, x.konum.lon]}
                 icon={pinIkonu(
                   filtre ? TURLER[filtre].emoji : kutuEmoji(x.turler),
-                  filtre ? TURLER[filtre].renk : x.turler.length === 1 ? TURLER[x.turler[0]].renk : '#2e7d32',
+                  filtre ? TURLER[filtre].renk : x.turler.length === 1 ? TURLER[x.turler[0]].renk : '#00775d',
                   x.id === k?.id,
                 )}
                 title={x.ad}
@@ -245,7 +246,7 @@ export default function App() {
           </MapContainer>
 
           <button className="harita-dugme" onClick={katmanDegistir} aria-label="Harita görünümünü değiştir">
-            {katman === 'uydu' ? '🗺️ Sokak' : '🛰️ Uydu'}
+            <Simge ad="katman" /> {katman === 'uydu' ? 'Sokak' : 'Uydu'}
           </button>
 
           {(hata || konumDurum) && <p className="durum">{hata || konumDurum}</p>}
@@ -256,7 +257,7 @@ export default function App() {
                 ×
               </button>
               <strong>
-                {kutuEmoji(k.turler)} {k.ad}
+                {k.ad}
               </strong>
               {k.tarif && <p>{k.tarif}</p>}
               <div className="satir">
@@ -266,7 +267,7 @@ export default function App() {
               </div>
               {r?.nokta ? (
                 <p className="kaynak">
-                  🚶 Yürüyerek {Math.round(r.m)} m · ~{r.dk} dk
+                  Yürüyerek {Math.round(r.m)} m · ~{r.dk} dk
                 </p>
               ) : (
                 secili.m != null && (
@@ -279,24 +280,26 @@ export default function App() {
               {!r?.nokta && (
                 <>
                   <button className="birincil" onClick={() => rotaGoster(k)} disabled={r?.bekle}>
-                    {r?.bekle ? 'Rota hesaplanıyor…' : '🚶 Yürüyüş rotasını göster'}
+                    <Simge ad="yon" /> {r?.bekle ? 'Rota hesaplanıyor…' : 'Yürüyüş rotasını göster'}
                   </button>
                   <p className="kaynak">Rota için konumun OpenStreetMap yönlendirme servisine gönderilir, bizde kaydedilmez.</p>
                 </>
               )}
-              <a className="ikincil tam" href={yolTarifi(k.konum)} target="_blank" rel="noopener noreferrer">
-                Google Haritalar'da aç
-              </a>
-              <button
-                className="ikincil tam"
-                onClick={() => (kullanici ? setPencere('bildirim') : girisAc('bildirim'))}
-              >
-                Sorun / istek bildir
-              </button>
+              <div className="kart-islemler">
+                <a className="ikincil tam" href={yolTarifi(k.konum)} target="_blank" rel="noopener noreferrer">
+                  Google Haritalar'da aç
+                </a>
+                <button
+                  className="ikincil tam"
+                  onClick={() => (kullanici ? setPencere('bildirim') : girisAc('bildirim'))}
+                >
+                  Sorun / istek bildir
+                </button>
+              </div>
             </section>
           ) : (
             <button className="birincil yuzen" onClick={() => enYakiniBul(filtre)}>
-              🧭 En yakın {filtre ? TURLER[filtre].ad.toLocaleLowerCase('tr') + ' ' : ''}kutuyu bul
+              <Simge ad="yon" /> En yakın {filtre ? TURLER[filtre].ad.toLocaleLowerCase('tr') + ' ' : ''}kutuyu bul
             </button>
           )}
         </div>
@@ -315,9 +318,9 @@ export default function App() {
       </main>
 
       <nav className="alt-sekmeler" aria-label="Bölümler">
-        {SEKMELER.map(([s, emoji, ad]) => (
+        {SEKMELER.map(([s, ad]) => (
           <button key={s} aria-current={sekme === s ? 'page' : undefined} onClick={() => setSekme(s)}>
-            <span aria-hidden="true">{emoji}</span>
+            <Simge ad={s} />
             {s === 'hesap' && !kullanici ? 'Yarışma' : ad}
           </button>
         ))}

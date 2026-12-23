@@ -83,7 +83,7 @@ Tasarım dili (Nunito yazı tipi, renkler, renkli kutu kartları, alt sekme çub
 
 ## Uygulama olarak yükleme (PWA)
 
-Site telefona uygulama gibi kurulabilir: Android/Chrome'da "Ana ekrana ekle" ya da "Uygulamayı yükle", iPhone/Safari'de Paylaş → "Ana Ekrana Ekle". `web/public/manifest.webmanifest` adı, renkleri ve ikonları (logo.jpeg'den üretilen `icon-192`, `icon-512`, `icon-maskable-512`, `apple-touch-icon`) tanımlar. `web/public/sw.js` uygulama kabuğunu önbelleğe alır; internet yokken uygulama açılır ama kutu, puan ve giriş gibi veriler gelmez. API istekleri ve harita karoları hiç önbelleğe alınmaz. `sw.js` değişince `SURUM` artırılırsa eski önbellek silinir. Service worker yalnızca derlenmiş sürümde (`npm start`) ve HTTPS ya da localhost'ta çalışır.
+Site telefona uygulama gibi kurulabilir: Android/Chrome'da "Ana ekrana ekle" ya da "Uygulamayı yükle", iPhone/Safari'de Paylaş → "Ana Ekrana Ekle". `web/public/manifest.webmanifest` adı, renkleri ve ikonları (logo.svg'den üretilen `icon-192`, `icon-512`, `icon-maskable-512`, `apple-touch-icon`) tanımlar. `web/public/sw.js` uygulama kabuğunu önbelleğe alır; internet yokken uygulama açılır ama kutu, puan ve giriş gibi veriler gelmez. API istekleri ve harita karoları hiç önbelleğe alınmaz. `sw.js` değişince `SURUM` artırılırsa eski önbellek silinir. Service worker yalnızca derlenmiş sürümde (`npm start`) ve HTTPS ya da localhost'ta çalışır.
 
 ## Puanlar
 

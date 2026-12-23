@@ -1,3 +1,4 @@
+import Simge from './Simge.jsx'
 import { useEffect, useState } from 'react'
 import { api } from './api.js'
 import { ESDEGER } from './lib.js'
@@ -9,17 +10,17 @@ function Kartlar({ t }) {
   return (
     <div className="eko-kartlar">
       <div>
-        <i aria-hidden="true">💧</i>
+        <i aria-hidden="true"><Simge ad="su" /></i>
         <strong>{sayi(t.su)}</strong>
         <span>litre su korundu</span>
       </div>
       <div>
-        <i aria-hidden="true">🌍</i>
+        <i aria-hidden="true"><Simge ad="dunya" /></i>
         <strong>{sayi(t.co2, 2)}</strong>
         <span>kg CO₂ atmosfere salınmadı</span>
       </div>
       <div>
-        <i aria-hidden="true">♻️</i>
+        <i aria-hidden="true"><Simge ad="rehber" /></i>
         <strong>{sayi(t.adet, 0)}</strong>
         <span>atık geri dönüşüme gitti</span>
       </div>
