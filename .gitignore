@@ -2,3 +2,7 @@ node_modules
 dist
 .env
 *.log
+e2e/.sunucu.log
+e2e/.durum.json
+test-results
+playwright-report

@@ -1,0 +1,161 @@
+// Kullanıcı akışları gerçek tarayıcıda: harita, rehber, kayıt/giriş, QR puanı, bildirim onayı, roller, yarışma
+import { expect, test } from '@playwright/test'
+import { SIFRE, YONETICI, disariyiKes, hesap, oturumla, sonKod, yetkili } from './yardim.js'
+
+// Biyoloji Bölümü Üstü Camii önündeki 3 bölmeli ünite (server/gercek-kutular.json)
+const KUTU = { ad: 'Biyoloji Bölümü Üstü Camii', lat: 40.9953, lon: 39.77085 }
+
+test.beforeEach(async ({ page }) => {
+  await disariyiKes(page)
+})
+
+test('ziyaretçi kutuları görür, türe göre süzer ve en yakın kutuya rota çizer', async ({ page, context }) => {
+  await context.setGeolocation({ latitude: KUTU.lat + 0.00005, longitude: KUTU.lon, accuracy: 10 })
+  await page.goto('/')
+  await expect(page.locator('.leaflet-marker-icon')).toHaveCount(55)
+
+  await page.getByRole('button', { name: 'Tekstil' }).click()
+  await expect(page.locator('.leaflet-marker-icon')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Tümü' }).click()
+  await expect(page.locator('.leaflet-marker-icon')).toHaveCount(55)
+
+  await page.getByRole('button', { name: /En yakın kutuyu bul/ }).click()
+  const kart = page.locator('.kart')
+  await expect(kart).toContainText(KUTU.ad)
+  await expect(kart).toContainText('Kuş uçuşu')
+  await kart.getByRole('button', { name: /Yürüyüş rotasını göster/ }).click()
+  await expect(kart).toContainText('Yürüyerek 142 m · ~2 dk')
+  await expect(page.locator('path.leaflet-interactive')).not.toHaveCount(0)
+  await expect(kart.getByRole('link', { name: "Google Haritalar'da aç" })).toHaveAttribute('href', /travelmode=walking/)
+})
+
+test('atık rehberinde arama', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('.alt-sekmeler').getByRole('button', { name: 'Atık Rehberi' }).click()
+  await page.getByLabel('Atık ara').fill('kalem pil')
+  await expect(page.locator('.sonuclar')).toContainText('Kalem pil')
+  await expect(page.locator('.sonuclar')).toContainText('Pil')
+})
+
+test('kayıt, çıkış ve şifreyle yeniden giriş', async ({ page }) => {
+  const email = 'kayit@ogr.ktu.edu.tr'
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Giriş', exact: true }).click()
+  await page.getByRole('button', { name: /Kayıt olun/ }).click()
+  await page.getByLabel('E-posta adresiniz').fill(email)
+  await page.getByLabel('Aydınlatma metnini okudum, kabul ediyorum').check()
+  await page.getByRole('button', { name: 'Doğrulama kodu gönder' }).click()
+  await page.getByLabel('Doğrulama kodu').fill(await sonKod(email))
+  await page.getByRole('button', { name: 'Devam' }).click()
+  await page.getByLabel('Şifre (en az 8 karakter)').fill(SIFRE)
+  await page.getByLabel('Şifre (tekrar)').fill(SIFRE)
+  await page.getByRole('button', { name: 'Hesabı oluştur' }).click()
+  await expect(page.getByRole('button', { name: 'Çıkış' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Çıkış' }).click()
+  await page.getByRole('button', { name: 'Giriş', exact: true }).click()
+  await page.getByLabel('E-posta adresiniz').fill(email)
+  await page.getByLabel('Şifre', { exact: true }).fill('yanlis-sifre-1')
+  await page.getByRole('button', { name: 'Giriş yap' }).click()
+  await expect(page.locator('.hata')).toContainText('E-posta veya şifre hatalı')
+  await page.getByLabel('Şifre', { exact: true }).fill(SIFRE)
+  await page.getByRole('button', { name: 'Giriş yap' }).click()
+  await expect(page.getByRole('button', { name: 'Çıkış' })).toBeVisible()
+})
+
+test('QR okutunca puan alınır, Eko Sayaç ve rozet güncellenir', async ({ page, context, request }) => {
+  const yonetici = await hesap(request, YONETICI)
+  const kutular = await (await request.get('/api/yonetim/kutular', yetkili(yonetici))).json()
+  const kutu = kutular.find((k) => k.ad === KUTU.ad)
+
+  await oturumla(page, await hesap(request, 'qr@ogr.ktu.edu.tr'))
+  await context.setGeolocation({ latitude: KUTU.lat + 0.0001, longitude: KUTU.lon, accuracy: 10 })
+  await page.goto(`/?qr=${kutu.qr}`)
+  const pencere = page.getByRole('dialog')
+  await expect(pencere).toContainText(KUTU.ad)
+  await pencere.getByRole('button', { name: /artır$/ }).first().click()
+  await pencere.getByRole('button', { name: 'Konumumu doğrula ve puanı al' }).click()
+  await expect(pencere.getByRole('heading', { name: '+5 puan!' })).toBeVisible()
+  await pencere.getByRole('button', { name: 'Tamam' }).click()
+
+  await page.locator('.alt-sekmeler').getByRole('button', { name: 'Eko Sayaç' }).click()
+  await expect(page.locator('.eko-kartlar').first()).toContainText('1')
+  await page.locator('.alt-sekmeler').getByRole('button', { name: 'Hesabım' }).click()
+  await expect(page.locator('.istatistik')).toContainText('5 puan')
+  await expect(page.locator('.rozetler li', { hasText: 'İlk Adım' })).toHaveClass(/kazanildi/)
+})
+
+test('kutu bildirimi görevli onaylayınca puan verir', async ({ browser, request }) => {
+  const ogrToken = await hesap(request, 'bildiren@ogr.ktu.edu.tr')
+  const ogr = await browser.newPage()
+  await disariyiKes(ogr)
+  await oturumla(ogr, ogrToken)
+  await ogr.goto('/')
+  await ogr.locator(`.leaflet-marker-icon[title="${KUTU.ad}"]`).click()
+  await ogr.locator('.kart').getByRole('button', { name: 'Sorun / istek bildir' }).click()
+  await ogr.getByLabel('Kutu dolu').check()
+  await ogr.getByLabel('Açıklama (isteğe bağlı)').fill('E2E testi')
+  await ogr.getByRole('button', { name: 'Bildirimi gönder' }).click()
+  await expect(ogr.getByRole('heading', { name: 'Teşekkürler!' })).toBeVisible()
+
+  const yon = await browser.newPage()
+  await disariyiKes(yon)
+  await oturumla(yon, await hesap(request, YONETICI))
+  await yon.goto('/')
+  await yon.getByRole('button', { name: 'Yönetim' }).click()
+  const bildirim = yon.locator('.bildirim', { hasText: 'E2E testi' })
+  await expect(bildirim).toContainText(KUTU.ad)
+  await bildirim.getByRole('button', { name: 'Onayla' }).click()
+  await expect(bildirim).toHaveCount(0)
+
+  const ben = await (await request.get('/api/ben', yetkili(ogrToken))).json()
+  expect(ben.puanlar.map((p) => p.tur)).toContain('bildirim')
+})
+
+test('yönetici rol verir, rehber editörü yalnızca rehberi yönetir', async ({ browser, request }) => {
+  const editorToken = await hesap(request, 'editor@ogr.ktu.edu.tr')
+  const yon = await browser.newPage()
+  await disariyiKes(yon)
+  await oturumla(yon, await hesap(request, YONETICI))
+  await yon.goto('/')
+  await yon.getByRole('button', { name: 'Yönetim' }).click()
+  await yon.getByRole('button', { name: 'Roller' }).click()
+  await yon.getByLabel(/E-posta/).fill('editor@ogr.ktu.edu.tr')
+  await yon.getByRole('combobox', { name: 'Rol' }).selectOption('editor')
+  await yon.getByRole('button', { name: 'Rolü ver' }).click()
+  await expect(yon.getByRole('dialog')).toContainText('editor@ogr.ktu.edu.tr: Öğrenci → Rehber editörü')
+
+  const ed = await browser.newPage()
+  await disariyiKes(ed)
+  await oturumla(ed, editorToken)
+  await ed.goto('/')
+  await ed.getByRole('button', { name: 'Yönetim' }).click()
+  const panel = ed.getByRole('dialog')
+  await expect(panel.getByRole('button', { name: 'Rehber' })).toBeVisible()
+  await expect(panel.getByRole('button', { name: 'Kutular' })).toHaveCount(0)
+  await expect(panel.getByRole('button', { name: 'Roller' })).toHaveCount(0)
+  await expect(panel).not.toContainText('Bildirimler')
+})
+
+test('haftalık bilgi yarışması çözülür ve sonuç gösterilir', async ({ page, request }) => {
+  await oturumla(page, await hesap(request, 'yarisma@ogr.ktu.edu.tr'))
+  await page.goto('/')
+  await page.locator('.alt-sekmeler').getByRole('button', { name: 'Hesabım' }).click()
+  await page.getByRole('button', { name: 'Haftalık bilgi yarışması' }).click()
+  const pencere = page.getByRole('dialog')
+  const sorular = pencere.getByRole('combobox')
+  await expect(sorular).toHaveCount(5)
+  for (const s of await sorular.all()) await s.selectOption({ index: 1 })
+  await pencere.getByRole('button', { name: 'Cevapları gönder' }).click()
+  await expect(pencere).toContainText(/\d\/5 doğru/)
+})
+
+test('telefon ekranında sayfa yana taşmaz', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 760 })
+  for (const sekme of ['Harita', 'Atık Rehberi', 'Eko Sayaç', 'Yarışma']) {
+    await page.goto('/')
+    await page.locator('.alt-sekmeler').getByRole('button', { name: sekme }).click()
+    const tasma = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    expect(tasma, sekme).toBeLessThanOrEqual(0)
+  }
+})

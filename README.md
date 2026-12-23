@@ -52,7 +52,13 @@ npm test
 npm run test:api
 ```
 
+```bash
+npm run e2e
+```
+
 `npm test` saf kuralları test eder. `test:api` MySQL'de geçici bir `_test` veritabanı kurup giriş, yetkiler, QR, bildirim, puan, yarışma ve hesap silme kurallarını uçtan uca dener; bitince veritabanını siler.
+
+`e2e` (Playwright) arayüzü derleyip geçici bir `_e2e` veritabanıyla 3100 portunda ayrı bir sunucu açar ve gerçek tarayıcıda kullanıcı gibi dener: haritada kutular, süzme ve yürüyüş rotası; rehber araması; kayıt, çıkış, şifreyle giriş; QR okutup puan, Eko Sayaç ve rozet; bildirim ve görevli onayı; rol verme ve editörün kısıtlı paneli; haftalık yarışma; telefon ekranında yana taşma. Giriş kodları sunucu çıktısından okunur; harita karoları ve rota servisi dışarıya gitmez (sabit yanıt). Varsayılan olarak bilgisayardaki Edge kullanılır; Edge yoksa `npx playwright install chromium` ve `E2E_TARAYICI=chromium npm run e2e`. MySQL açık olmalı. Testler `e2e/akislar.spec.js` içinde.
 
 ## Görevliler
 

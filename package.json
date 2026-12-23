@@ -12,7 +12,8 @@
     "test": "node --test web/src/lib.test.js server/kurallar.test.js",
     "test:api": "node --env-file-if-exists=.env --test server/api.test.js",
     "ornek-veri": "node --env-file-if-exists=.env server/ornek-veri.js",
-    "postinstall": "vite build web"
+    "postinstall": "vite build web",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^6.2.1",
@@ -28,6 +29,7 @@
     "vite": "^8.3.6"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "oxlint": "^1.89.0"
