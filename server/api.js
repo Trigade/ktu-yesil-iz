@@ -218,19 +218,22 @@ api.get('/api/eko', async (req, res) => {
 const REHBER_SORU = 3
 const BILGI_SORU = 2
 
-// Soru seti sunucuda imzalanır (kullanıcı + hafta + soru kimlikleri): öğrenci cevabını bildiği soruları kendisi seçemesin.
-// shortcut: anahtar her açılışta yenilenir, sunucu yeniden başlarsa açık yarışma geçersiz olur; kullanıcı yeniden başlatır
+// Her öğrenciye haftada tek soru seti: set kullanıcı + haftadan türetilir (yeniden açınca aynı sorular, set değiştirip
+// bildiği soruları bekleyemez) ve imzalanır (gönderirken kendi seçtiği soruları koyamaz).
+// shortcut: anahtar her açılışta yenilenir; sunucu yeniden başlarsa set değişir ve açık yarışma geçersiz olur, kullanıcı yeniden başlatır
 const QUIZ_ANAHTAR = randomBytes(32)
-const quizImza = (kullaniciId, idler) =>
-  createHmac('sha256', QUIZ_ANAHTAR)
-    .update(`${kullaniciId}|${trHaftaBasi().toISOString()}|${idler.map(String).sort().join(',')}`)
-    .digest('hex')
+const quizHmac = (...parcalar) => createHmac('sha256', QUIZ_ANAHTAR).update(parcalar.join('|')).digest()
+const quizImza = (kullaniciId, idler) => quizHmac(kullaniciId, trHaftaBasi().toISOString(), idler.map(String).sort().join(',')).toString('hex')
 
 api.get('/api/quiz', girisGerekli, async (req, res) => {
-  const [rows] = await db.query('SELECT id, ad FROM rehber WHERE dogrulandi = 1 ORDER BY RAND() LIMIT ?', [REHBER_SORU])
-  const bilgi = BILGI_SORULARI.map((s, i) => ({ id: `b${i}`, soru: s.soru, secenekler: s.secenekler }))
-    .sort(() => Math.random() - 0.5)
+  const hafta = trHaftaBasi().toISOString()
+  const tohum = quizHmac(req.kullanici.id, hafta).readUInt32BE(0)
+  // RAND(tohum) aynı tohumla aynı sırayı verir
+  const [rows] = await db.query('SELECT id, ad FROM rehber WHERE dogrulandi = 1 ORDER BY RAND(?), id LIMIT ?', [tohum, REHBER_SORU])
+  const bilgi = BILGI_SORULARI.map((s, i) => ({ id: `b${i}`, soru: s.soru, secenekler: s.secenekler, sira: quizHmac(req.kullanici.id, hafta, i).readUInt32BE(0) }))
+    .sort((a, b) => a.sira - b.sira)
     .slice(0, BILGI_SORU)
+    .map(({ id, soru, secenekler }) => ({ id, soru, secenekler }))
   const sorular = [...rows, ...bilgi]
   res.json({ sorular, imza: quizImza(req.kullanici.id, sorular.map((s) => s.id)) })
 })

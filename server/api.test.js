@@ -306,6 +306,8 @@ test('API kuralları', async (t) => {
   await t.test('bilgi yarışması', async () => {
     const { sorular, imza } = (await istek('/api/quiz', { token: ogr.token })).o
     assert.equal(sorular.length, 5, '3 rehber + 2 bilgi sorusu')
+    for (let i = 0; i < 3; i++)
+      assert.deepEqual((await istek('/api/quiz', { token: ogr.token })).o, { sorular, imza }, 'yeniden açınca aynı set (set değiştirilemez)')
     const bilgi = sorular.filter((s) => s.soru)
     assert.equal(bilgi.length, 2)
     assert.ok(sorular.every((s) => s.kutu === undefined && s.dogru === undefined), 'cevap soruyla gelmez')
