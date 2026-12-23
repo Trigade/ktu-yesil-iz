@@ -17,7 +17,7 @@ process.env.GOREVLILER = 'gorevli@ktu.edu.tr'
 delete process.env.SMTP_HOST
 
 const { app } = await import('./app.js')
-const { db, tablolariKur, rehberYukle, rehberTurleriV2, testKutulariYukle, testTekstilEkle } = await import('./db.js')
+const { db, tablolariKur, rehberYukle, rehberTurleriV2, gercekKutularYukle } = await import('./db.js')
 const { gidenler } = await import('./eposta.js')
 
 let sunucu, adres
@@ -150,29 +150,30 @@ test('API kuralları', async (t) => {
   })
 
   await t.test('yönetim: kutu ve rehber', async () => {
-    // krokiden test kutuları açılışta bir kez yüklenir; görevli kaldırınca geri gelmez
-    const testler = (await istek('/api/kutular')).o
-    assert.equal(testler.length, 91)
-    assert.equal(testler.filter((k) => k.turler.join() === 'tekstil').length, 4)
-    // canlıdaki eski kurulum: tekstilsiz test kutuları ve eski türdeki rehber kayıtları bir kez güncellenir
-    await db.query("DELETE FROM kutular WHERE turler = 'tekstil'")
-    await db.query("DELETE FROM kurulum WHERE anahtar IN ('test_kutular_tekstil', 'rehber_turler_v2')")
+    // gerçek envanter açılışta bir kez yüklenir; aynı koordinattaki kutular üst üste binmez
+    const gercek = (await istek('/api/kutular')).o
+    assert.equal(gercek.length, 55)
+    assert.equal(new Set(gercek.map((k) => `${k.konum.lat},${k.konum.lon}`)).size, 55)
+    assert.ok(gercek.every((k) => k.turler.length && k.tarif))
+    assert.equal(await gercekKutularYukle(), 0)
+    // canlıdaki eski kurulum: krokiden kalan test kutuları silinir, görevlinin girdiği gerçek kutu varsa envanter eklenmez
+    await db.query('DELETE FROM kutular')
+    await db.query("INSERT INTO kutular (ad, lat, lon, turler, test, qr) VALUES ('Test', 41, 39, 'kagit', 1, 'testtesttest'), ('Elle', 41, 39, 'cam', 0, 'elleelleelle')")
+    await db.query("DELETE FROM kurulum WHERE anahtar = 'gercek_kutular'")
+    assert.equal(await gercekKutularYukle(), 0)
+    assert.deepEqual((await istek('/api/kutular')).o.map((k) => k.ad), ['Elle'])
+    await db.query('DELETE FROM kutular')
+    // canlıdaki eski kurulum: eski türdeki rehber kayıtları bir kez güncellenir
+    await db.query("DELETE FROM kurulum WHERE anahtar = 'rehber_turler_v2'")
     await db.query("UPDATE rehber SET kutu = 'ozel' WHERE kutu IN ('ilac', 'atik_yag', 'tekstil')")
     await db.query("UPDATE rehber SET kutu = 'genel' WHERE kutu = 'organik'")
     await db.query("UPDATE rehber SET dogrulandi = 1 WHERE ad = 'Kızartma yağı'")
-    assert.equal(await testTekstilEkle(), 4)
-    assert.equal(await testTekstilEkle(), 0)
     assert.ok((await rehberTurleriV2()) > 100)
     const [[{ tur: dogrulanan }]] = await db.query("SELECT kutu tur FROM rehber WHERE ad = 'Kızartma yağı'")
     assert.equal(dogrulanan, 'ozel', 'doğrulanmış kayda dokunulmaz')
     await db.query("UPDATE rehber SET dogrulandi = 0 WHERE ad = 'Kızartma yağı'")
     const [[{ tur: ilac }]] = await db.query("SELECT kutu tur FROM rehber WHERE ad = 'Antibiyotik'")
     assert.equal(ilac, 'ilac')
-    assert.ok(testler.every((k) => k.test && k.tarif.includes('gerçek konum bilgisi taşımamaktadır')))
-    assert.equal((await istek('/api/yonetim/test-kutular', { method: 'DELETE', token: ogr.token })).s, 403)
-    assert.deepEqual((await istek('/api/yonetim/test-kutular', { method: 'DELETE', token: gorevli.token })).o, { silinen: 91 })
-    assert.equal(await testKutulariYukle(), 0, 'kaldırılan test kutuları geri yüklenmez')
-    assert.equal((await istek('/api/kutular')).o.length, 0)
 
     const kutu = { ad: 'Fen A Blok', lat: 40.9953, lon: 39.7745, turler: ['plastik', 'kagit'], tarif: 'Giriş' }
     assert.equal((await istek('/api/yonetim/kutular', { method: 'POST', body: kutu, token: ogr.token })).s, 403)

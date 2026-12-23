@@ -171,12 +171,6 @@ export default function App() {
         </div>
       </header>
 
-      {kutular.some((x) => x.test) && (
-        <p className="test-notu" role="note">
-          Kutu konumları test amaçlı eklenmiştir, gerçek konum bilgisi taşımamaktadır.
-        </p>
-      )}
-
       <main>
         <nav className="filtreler" aria-label="Atık türü filtresi">
           <button aria-pressed={!filtre} onClick={() => setFiltre(null)}>

@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto'
 import mysql from 'mysql2/promise'
 import { rehberKayitlari } from './rehber-veri.js'
-import { testKutulari } from './test-kutular.js'
+import GERCEK_KUTULAR from './gercek-kutular.json' with { type: 'json' }
 
 export const db = mysql.createPool({
   host: process.env.DB_HOST || '127.0.0.1',
@@ -42,7 +42,7 @@ const TABLOLAR = [
     gun DATE PRIMARY KEY,
     n INT NOT NULL DEFAULT 0
   )`,
-  // Hazır verinin bir kez yüklendiğini hatırlar: test kutuları silinince geri gelmesin
+  // Hazır verinin bir kez yüklendiğini hatırlar: silinen hazır kayıtlar geri gelmesin
   `CREATE TABLE IF NOT EXISTS kurulum (
     anahtar VARCHAR(40) PRIMARY KEY,
     created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -176,26 +176,27 @@ export const rehberTurleriV2 = () =>
     return n
   })
 
-// Krokideki 4 tekstil kumbarası sonradan eklendi: test kutuları hâlâ duruyorsa onlara katılır
-export const testTekstilEkle = () =>
-  birKez('test_kutular_tekstil', async () => {
-    const [[{ test, tekstil }]] = await db.query("SELECT COUNT(*) test, SUM(turler = 'tekstil') tekstil FROM kutular WHERE test = 1")
-    if (!test || Number(tekstil)) return 0
+export const yeniQr = () => Array.from({ length: 12 }, () => 'abcdefghijkmnpqrstuvwxyz23456789'[randomInt(32)]).join('')
+
+// Sahadan alınan gerçek kutu envanteri (server/gercek-kutular.json, kaynak: KTÜ Yeşil İz koordinat Excel'i).
+// Krokiden eklenmiş eski test kutuları silinir; görevli önceden gerçek kutu girdiyse envanter eklenmez (çift kayıt olmasın).
+export const gercekKutularYukle = () =>
+  birKez('gercek_kutular', async () => {
+    await db.query('DELETE FROM kutular WHERE test = 1')
+    const [[{ n }]] = await db.query('SELECT COUNT(*) n FROM kutular')
+    if (n > 0) return 0
+    // Aynı koordinattaki ikinci kutu ~3 m doğuya kaydırılır: haritada pinler üst üste binmesin
+    const gorulen = new Set()
     return topluEkle(
-      'INSERT INTO kutular (ad, lat, lon, turler, tarif, test, qr) VALUES ?',
-      testKutulari(['G']).map((k) => [k.ad, k.lat, k.lon, k.turler, k.tarif, 1, yeniQr()]),
+      'INSERT INTO kutular (ad, lat, lon, turler, tarif, qr) VALUES ?',
+      GERCEK_KUTULAR.map((k) => {
+        let lon = k.lon
+        while (gorulen.has(`${k.lat},${lon}`)) lon = +(lon + 0.00004).toFixed(6)
+        gorulen.add(`${k.lat},${lon}`)
+        return [k.ad, k.lat, lon, k.turler, `${k.tip}: ${k.bolmeler}`.slice(0, 500), yeniQr()]
+      }),
     )
   })
-
-// Krokiden geçici test kutuları (server/test-kutular.js)
-export const yeniQr = () => Array.from({ length: 12 }, () => 'abcdefghijkmnpqrstuvwxyz23456789'[randomInt(32)]).join('')
-export const testKutulariYukle = () =>
-  birKezYukle('test_kutular', 'kutular', () =>
-    topluEkle(
-      'INSERT INTO kutular (ad, lat, lon, turler, tarif, test, qr) VALUES ?',
-      testKutulari().map((k) => [k.ad, k.lat, k.lon, k.turler, k.tarif, 1, yeniQr()]),
-    ),
-  )
 
 // Tablolar bir kez kurulur; başarısız olursa sonraki istekte yeniden denenir
 let kurulum = null
@@ -203,8 +204,7 @@ export function dbHazir() {
   kurulum ??= tablolariKur()
     .then(rehberYukle)
     .then(rehberTurleriV2)
-    .then(testKutulariYukle)
-    .then(testTekstilEkle)
+    .then(gercekKutularYukle)
     .catch((err) => {
       kurulum = null
       throw err

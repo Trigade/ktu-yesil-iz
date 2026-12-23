@@ -52,10 +52,11 @@ test('kutu türleri sunucuyla aynı', () => {
 test('pin emojisi kutunun cinsine göre', () => {
   assert.equal(kutuEmoji(['pil']), '🔋')
   assert.equal(kutuEmoji(['tekstil']), '👕')
-  assert.equal(kutuEmoji(['plastik', 'metal', 'kagit']), '🚮')
-  assert.equal(kutuEmoji(['plastik', 'kagit', 'cam', 'metal']), '♻️')
-  assert.equal(kutuEmoji(['plastik', 'kagit', 'cam', 'metal', 'pil', 'e_atik']), '🚛')
-  assert.equal(kutuEmoji(['plastik', 'metal']), '🥤')
+  assert.equal(kutuEmoji(['kagit', 'plastik', 'cam', 'metal']), '🚮')
+  assert.equal(kutuEmoji(['kagit', 'plastik', 'cam', 'metal', 'pil', 'e_atik']), '🚛')
+  assert.equal(kutuEmoji(['kagit', 'plastik', 'cam', 'metal', 'atik_yag', 'ilac']), '🚛')
+  assert.equal(kutuEmoji(['plastik', 'cam', 'metal']), '🥤')
+  assert.equal(kutuEmoji(['kagit', 'cam']), '♻️')
 })
 
 test('Eko Sayaç: seçim kutuya uygun ve en çok 10 adet', () => {

@@ -33,9 +33,9 @@ export const KUTU_TURLERI = Object.keys(TURLER).filter((t) => t !== 'genel' && t
 export function kutuEmoji(turler) {
   const s = new Set(turler)
   if (s.size === 1) return TURLER[turler[0]]?.emoji || '♻️'
-  if (s.has('pil') && s.has('e_atik')) return '🚛' // mobil atık getirme merkezi
-  if (s.size === 2 && s.has('plastik') && s.has('metal')) return '🥤' // depozito makinesi
-  if (s.size === 3 && s.has('plastik') && s.has('metal') && s.has('kagit')) return '🚮' // üçlü sistem
+  if (s.has('pil') || s.has('atik_yag') || s.has('ilac')) return '🚛' // mobil atık getirme merkezi
+  if (!s.has('kagit') && s.has('plastik') && s.has('metal')) return '🥤' // depozito makinesi
+  if (s.has('kagit') && s.has('plastik') && s.has('metal')) return '🚮' // sıfır atık ünitesi (3/4 bölmeli)
   return '♻️'
 }
 
