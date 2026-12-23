@@ -146,8 +146,12 @@ api.patch('/api/bildirimler/:id', izinGerekli('bildirim'), async (req, res) => {
   const durum = req.body?.durum
   if (!['onaylandi', 'reddedildi'].includes(durum)) throw new Hata(400, 'Geçersiz durum.')
   const id = Number(req.params.id)
-  const [r] = await db.query('UPDATE bildirimler SET durum = ? WHERE id = ?', [durum, id])
-  if (!r.affectedRows) throw new Hata(404, 'Bildirim bulunamadı.')
+  // kendi bildirimine karar veremez: görevli kendine puan yazmasın
+  const [r] = await db.query('UPDATE bildirimler SET durum = ? WHERE id = ? AND kullanici_id <> ?', [durum, id, req.kullanici.id])
+  if (!r.affectedRows) {
+    const [[b]] = await db.query('SELECT id FROM bildirimler WHERE id = ?', [id])
+    throw b ? new Hata(403, 'Kendi bildiriminize karar veremezsiniz.') : new Hata(404, 'Bildirim bulunamadı.')
+  }
   // bildirim_id UNIQUE: aynı bildirim ikinci kez onaylansa da tek puan
   if (durum === 'onaylandi')
     await db.query("INSERT IGNORE INTO puanlar (kullanici_id, tur, puan, kutu_id, bildirim_id) SELECT kullanici_id, 'bildirim', ?, kutu_id, id FROM bildirimler WHERE id = ?", [

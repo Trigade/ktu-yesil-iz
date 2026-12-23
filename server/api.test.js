@@ -275,6 +275,16 @@ test('API kuralları', async (t) => {
     assert.equal(benim[1].kutu, kutular[1].ad)
     assert.ok(!JSON.stringify(benim).includes('ffd8'), 'fotoğraf verisi yok')
     assert.equal((await istek('/api/ben/bildirimler', { token: gorevli.token })).o.length, 0, 'başkasının bildirimi görünmez')
+
+    // görevli kendi bildirimini onaylayıp kendine puan yazamaz
+    const kendiForm = new FormData()
+    kendiForm.set('kutu', kutular[3].id)
+    kendiForm.set('tur', 'hasarli')
+    assert.equal((await istek('/api/bildirimler', { method: 'POST', form: kendiForm, token: gorevli.token })).s, 200)
+    const kendi = (await istek('/api/bildirimler?durum=', { token: gorevli.token })).o.find((b) => b.tur === 'hasarli')
+    assert.equal((await istek(`/api/bildirimler/${kendi.id}`, { method: 'PATCH', body: { durum: 'onaylandi' }, token: gorevli.token })).s, 403)
+    assert.equal((await istek('/api/bildirimler/999999', { method: 'PATCH', body: { durum: 'onaylandi' }, token: gorevli.token })).s, 404)
+    assert.ok(!(await istek('/api/ben', { token: gorevli.token })).o.puanlar.some((p) => p.tur === 'bildirim'))
     assert.equal((await istek('/api/ben/bildirimler')).s, 401)
   })
 
