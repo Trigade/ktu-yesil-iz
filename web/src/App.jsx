@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import { MapContainer, TileLayer, CircleMarker, Marker, useMap } from 'react-leaflet'
+import { MapContainer, TileLayer, CircleMarker, Marker, Polyline, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { KATMANLAR, KUTU_TURLERI, MERKEZ, TURLER, enYakin, kutuEmoji, yolTarifi, yurumeDk } from './lib.js'
+import { KATMANLAR, KUTU_TURLERI, MERKEZ, TURLER, enYakin, kutuEmoji, yolTarifi, yurumeDk, yuruyusRotasi } from './lib.js'
 import { api, girisVar, tokenAyarla } from './api.js'
 import { konumAl } from './konum.js'
 import Giris from './Giris.jsx'
@@ -53,6 +53,16 @@ function Odak({ hedef }) {
   return null
 }
 
+// Rota çizilince başlangıç ve kutu birlikte görünsün
+function RotaOdak({ nokta }) {
+  const map = useMap()
+  useEffect(() => {
+    // alttaki kutu kartı rotayı örtmesin
+    if (nokta) map.flyToBounds(nokta, { paddingTopLeft: [40, 60], paddingBottomRight: [40, 300], maxZoom: 18 })
+  }, [nokta, map])
+  return null
+}
+
 // Damla biçimli pin; içinde kutunun cinsine uygun emoji
 const ikonlar = new Map()
 function pinIkonu(emoji, renk, secili) {
@@ -80,6 +90,7 @@ export default function App() {
   const [secili, setSecili] = useState(null) // { kutu, m? }
   const [konum, setKonum] = useState(null)
   const [konumDurum, setKonumDurum] = useState('')
+  const [rota, setRota] = useState(null) // { kutuId, nokta?, m?, dk?, bekle?, hata? }
   const [kullanici, setKullanici] = useState(null)
   // kayıtlı oturum varsa sunucudan doğrulanana kadar QR akışı beklesin (yoksa giriş ekranı yanıp söner)
   const [oturumHazir, setOturumHazir] = useState(!girisVar())
@@ -144,6 +155,17 @@ export default function App() {
     }, (err) => setKonumDurum(err.message))
   }
 
+  async function rotaGoster(kutu) {
+    setRota({ kutuId: kutu.id, bekle: true })
+    try {
+      const bas = konum ?? (await konumAl().then((c) => ({ lat: c.latitude, lon: c.longitude })))
+      setKonum(bas)
+      setRota({ kutuId: kutu.id, ...(await yuruyusRotasi(bas, kutu.konum)) })
+    } catch (err) {
+      setRota({ kutuId: kutu.id, hata: err.message })
+    }
+  }
+
   function rehberdenBul(tur) {
     setSekme('harita')
     setFiltre(tur)
@@ -157,6 +179,10 @@ export default function App() {
   }
 
   const k = secili?.kutu
+  const r = rota && rota.kutuId === k?.id ? rota : null // başka kutu seçilince eski rota gizlenir
+  // harita rotaya ve kullanıcının noktasına birlikte sığar; dizi her çizimde yenilenmesin, yoksa harita durmadan kayar
+  const rotaNokta = r?.nokta
+  const rotaSiniri = useMemo(() => rotaNokta && konum && [[konum.lat, konum.lon], ...rotaNokta], [rotaNokta, konum])
 
   return (
     <div className="app">
@@ -213,7 +239,9 @@ export default function App() {
                 pathOptions={{ color: '#fff', weight: 3, fillColor: '#1a73e8', fillOpacity: 1 }}
               />
             )}
+            {r?.nokta && <Polyline positions={r.nokta} pathOptions={{ color: '#1a73e8', weight: 6, opacity: 0.85, dashArray: '1 10', lineCap: 'round' }} />}
             <Odak hedef={k ? [k.konum.lat, k.konum.lon] : null} />
+            <RotaOdak nokta={rotaSiniri} />
           </MapContainer>
 
           <button className="harita-dugme" onClick={katmanDegistir} aria-label="Harita görünümünü değiştir">
@@ -236,13 +264,28 @@ export default function App() {
                   <TurEtiketi key={t} tur={t} />
                 ))}
               </div>
-              {secili.m != null && (
+              {r?.nokta ? (
                 <p className="kaynak">
-                  Kuş uçuşu ~{Math.round(secili.m)} m · yürüyerek ~{yurumeDk(secili.m)} dk
+                  🚶 Yürüyerek {Math.round(r.m)} m · ~{r.dk} dk
                 </p>
+              ) : (
+                secili.m != null && (
+                  <p className="kaynak">
+                    Kuş uçuşu ~{Math.round(secili.m)} m · yürüyerek ~{yurumeDk(secili.m)} dk
+                  </p>
+                )
               )}
-              <a className="birincil" href={yolTarifi(k.konum)} target="_blank" rel="noopener noreferrer">
-                Yol tarifi (Google Haritalar)
+              {r?.hata && <p className="hata">{r.hata}</p>}
+              {!r?.nokta && (
+                <>
+                  <button className="birincil" onClick={() => rotaGoster(k)} disabled={r?.bekle}>
+                    {r?.bekle ? 'Rota hesaplanıyor…' : '🚶 Yürüyüş rotasını göster'}
+                  </button>
+                  <p className="kaynak">Rota için konumun OpenStreetMap yönlendirme servisine gönderilir, bizde kaydedilmez.</p>
+                </>
+              )}
+              <a className="ikincil tam" href={yolTarifi(k.konum)} target="_blank" rel="noopener noreferrer">
+                Google Haritalar'da aç
               </a>
               <button
                 className="ikincil tam"

@@ -94,6 +94,19 @@ export function enYakin(kutular, konum) {
   return en
 }
 
+// Yürüyüş rotası: OpenStreetMap Almanya'nın (FOSSGIS) yaya yönlendirme servisi. Konum yalnızca kullanıcı rota isteyince gönderilir.
+export const ROTA_SERVISI = 'https://routing.openstreetmap.de/routed-foot/route/v1/foot'
+export function rotaCoz(yanit) {
+  const r = yanit?.routes?.[0]
+  if (yanit?.code !== 'Ok' || !r) throw new Error('Rota bulunamadı.')
+  return { nokta: r.geometry.coordinates.map(([lon, lat]) => [lat, lon]), m: r.distance, dk: Math.max(1, Math.round(r.duration / 60)) }
+}
+export async function yuruyusRotasi(bas, hedef) {
+  const y = await fetch(`${ROTA_SERVISI}/${bas.lon},${bas.lat};${hedef.lon},${hedef.lat}?overview=full&geometries=geojson`).catch(() => null)
+  if (!y?.ok) throw new Error('Rota servisine ulaşılamadı.')
+  return rotaCoz(await y.json())
+}
+
 export const yolTarifi = ({ lat, lon }) =>
   `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}&travelmode=walking`
 

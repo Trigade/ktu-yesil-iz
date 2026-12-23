@@ -107,7 +107,7 @@ Puan değerleri ve sınırlar `server/kurallar.js` dosyasında, rozetler `web/sr
 
 - Giriş ekranındaki aydınlatma metni (`web/src/Giris.jsx`) **taslaktır** ve `[SUNUCU ÜLKESİ]` yer tutucusunu içerir. Üniversitenin KVKK/hukuk birimi onaylamadan gerçek kullanıcıya açmayın.
 - Hesap, e-postaya gelen kod doğrulanınca açılır ve kullanıcı o anda bir şifre belirler; sonraki girişler e-posta + şifreyledir (şifreler scrypt ile tuzlanıp saklanır). "Şifremi unuttum" yine e-posta koduyla yeni şifre belirletir ve açık oturumları kapatır. Kullanıcı "Puanlar" ekranından hesabını ve tüm verilerini kendisi silebilir.
-- "En yakın kutu" için konum sunucuya gönderilmez. QR okutulurken konum yalnızca o anki mesafe kontrolünde kullanılır, saklanmaz.
+- "En yakın kutu" için konum sunucuya gönderilmez. Kullanıcı kutu kartında "Yürüyüş rotasını göster"e basarsa başlangıç (konumu) ve kutu konumu, yaya rotası için OpenStreetMap Almanya'nın (FOSSGIS) ücretsiz yönlendirme servisine (`routing.openstreetmap.de`) gönderilir; rota haritada çizilir, bizim sunucuya bir şey gitmez. Bu servis adil kullanım koşuluyla ücretsizdir; trafik çok artarsa kendi OSRM sunucusu kurulmalı (`web/src/lib.js` → `ROTA_SERVISI`). Aydınlatma metninde bu gönderim belirtildi. QR okutulurken konum yalnızca o anki mesafe kontrolünde kullanılır, saklanmaz.
 - Bildirim fotoğrafları telefonda küçültülür (konum bilgisi de silinir), yalnızca görevliler görebilir ve 30 gün sonra silinir.
 
 ## Hostinger'a yükleme

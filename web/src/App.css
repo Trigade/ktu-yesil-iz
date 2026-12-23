@@ -164,6 +164,7 @@ main { position: relative; flex: 1; min-height: 0; display: flex; flex-direction
   background: #fff; color: var(--yazi); font-size: 14px; cursor: pointer;
 }
 .ikincil.tam { display: block; width: 100%; margin-top: 8px; padding: 10px; }
+a.ikincil { text-align: center; text-decoration: none; }
 .link { padding: 0; border: 0; background: none; color: var(--yesil-koyu); text-decoration: underline; font: inherit; cursor: pointer; }
 .hata { color: #b3261e; font-size: 14px; }
 .link:disabled { color: #777; text-decoration: none; cursor: default; }

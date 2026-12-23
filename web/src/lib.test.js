@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { normalize, araRehber, mesafe, enYakin, ROZETLER, KUTU_TURLERI, kutuEmoji, atikSecimi, ekoToplam, ATIKLAR } from './lib.js'
+import { normalize, araRehber, mesafe, enYakin, rotaCoz, ROZETLER, KUTU_TURLERI, kutuEmoji, atikSecimi, ekoToplam, ATIKLAR } from './lib.js'
 import { TURLER as SUNUCU_TURLERI } from '../../server/kurallar.js'
 
 test('normalize Türkçe karakterleri ve büyük harfi eşitler', () => {
@@ -71,4 +71,11 @@ test('Eko Sayaç: seçim kutuya uygun ve en çok 10 adet', () => {
 test('Eko Sayaç atıkları geçerli kutu türlerinde', () => {
   for (const a of ATIKLAR) assert.ok(KUTU_TURLERI.includes(a.tur), a.id)
   assert.equal(new Set(ATIKLAR.map((a) => a.id)).size, ATIKLAR.length)
+})
+
+test('yürüyüş rotası yanıtı haritaya çevrilir', () => {
+  const r = rotaCoz({ code: 'Ok', routes: [{ distance: 361.1, duration: 288.7, geometry: { coordinates: [[39.7675, 40.9964], [39.7708, 40.9955]] } }] })
+  assert.deepEqual(r.nokta, [[40.9964, 39.7675], [40.9955, 39.7708]], 'GeoJSON [boylam, enlem] → Leaflet [enlem, boylam]')
+  assert.equal(r.dk, 5)
+  assert.throws(() => rotaCoz({ code: 'NoRoute', routes: [] }), /Rota bulunamadı/)
 })
