@@ -5,6 +5,7 @@ import { TURLER } from './lib.js'
 
 export default function Quiz({ kapat }) {
   const [sorular, setSorular] = useState(null)
+  const [imza, setImza] = useState('')
   const [cevaplar, setCevaplar] = useState({})
   const [sonuc, setSonuc] = useState(null)
   const [hata, setHata] = useState('')
@@ -12,7 +13,10 @@ export default function Quiz({ kapat }) {
 
   useEffect(() => {
     api('/api/quiz')
-      .then(setSorular)
+      .then((o) => {
+        setSorular(o.sorular)
+        setImza(o.imza)
+      })
       .catch(() => setHata('Sorular yüklenemedi.'))
   }, [])
 
@@ -21,7 +25,7 @@ export default function Quiz({ kapat }) {
     setHata('')
     setBekle(true)
     try {
-      setSonuc(await api('/api/quiz', { method: 'POST', body: { cevaplar } }))
+      setSonuc(await api('/api/quiz', { method: 'POST', body: { cevaplar, imza } }))
     } catch (err) {
       setHata(err.message)
     } finally {

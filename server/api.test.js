@@ -304,12 +304,12 @@ test('API kuralları', async (t) => {
   })
 
   await t.test('bilgi yarışması', async () => {
-    const sorular = (await istek('/api/quiz', { token: ogr.token })).o
+    const { sorular, imza } = (await istek('/api/quiz', { token: ogr.token })).o
     assert.equal(sorular.length, 5, '3 rehber + 2 bilgi sorusu')
     const bilgi = sorular.filter((s) => s.soru)
     assert.equal(bilgi.length, 2)
     assert.ok(sorular.every((s) => s.kutu === undefined && s.dogru === undefined), 'cevap soruyla gelmez')
-    assert.equal((await istek('/api/quiz', { method: 'POST', body: { cevaplar: { [sorular[0].id]: 'pil' } }, token: ogr.token })).s, 400)
+    assert.equal((await istek('/api/quiz', { method: 'POST', body: { cevaplar: { [sorular[0].id]: 'pil' }, imza }, token: ogr.token })).s, 400)
     // rehber: 'genel' 3 sorudan 2'sinde doğru (Pil hariç); bilgi: biri doğru biri yanlış
     const dogruCevap = (s) => String(BILGI_SORULARI[s.id.slice(1)].dogru)
     const cevaplar = Object.fromEntries(sorular.map((s) => [s.id, s.soru ? '' : 'genel']))
@@ -317,13 +317,20 @@ test('API kuralları', async (t) => {
     cevaplar[bilgi[1].id] = String((Number(dogruCevap(bilgi[1])) + 1) % bilgi[1].secenekler.length)
     const sahte = { ...cevaplar, b9999: '0' }
     delete sahte[bilgi[0].id]
-    assert.equal((await istek('/api/quiz', { method: 'POST', body: { cevaplar: sahte }, token: ogr.token })).s, 400, 'olmayan bilgi sorusu')
-    const ilk = (await istek('/api/quiz', { method: 'POST', body: { cevaplar }, token: ogr.token })).o
+    assert.equal((await istek('/api/quiz', { method: 'POST', body: { cevaplar: sahte, imza }, token: ogr.token })).s, 400, 'olmayan bilgi sorusu')
+    // soru seti sunucunun verdiği set olmalı: kendi seçtiği sorular ya da başkasının imzası geçmez
+    const secme = { ...cevaplar, b0: '0', b1: '0' }
+    delete secme[bilgi[0].id]
+    delete secme[bilgi[1].id]
+    assert.equal((await istek('/api/quiz', { method: 'POST', body: { cevaplar: secme, imza }, token: ogr.token })).s, 400, 'kendi seçtiği sorular')
+    assert.equal((await istek('/api/quiz', { method: 'POST', body: { cevaplar }, token: ogr.token })).s, 400, 'imzasız')
+    assert.equal((await istek('/api/quiz', { method: 'POST', body: { cevaplar, imza }, token: gorevli.token })).s, 400, 'başkasının seti')
+    const ilk = (await istek('/api/quiz', { method: 'POST', body: { cevaplar, imza }, token: ogr.token })).o
     assert.equal(ilk.dogru, 3)
     assert.equal(ilk.puan, 6)
     assert.equal(ilk.dogrular[bilgi[1].id], dogruCevap(bilgi[1]))
     assert.ok(ilk.aciklamalar[bilgi[0].id])
-    const ikinci = (await istek('/api/quiz', { method: 'POST', body: { cevaplar }, token: ogr.token })).o
+    const ikinci = (await istek('/api/quiz', { method: 'POST', body: { cevaplar, imza }, token: ogr.token })).o
     assert.equal(ikinci.tekrar, true, 'haftada bir puan')
     assert.equal(ikinci.puan, 0)
   })

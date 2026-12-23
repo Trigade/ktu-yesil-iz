@@ -1,3 +1,4 @@
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { Router } from 'express'
 import multer from 'multer'
 import { atikSecimi, ekoToplam, mesafe } from '../web/src/lib.js'
@@ -217,17 +218,29 @@ api.get('/api/eko', async (req, res) => {
 const REHBER_SORU = 3
 const BILGI_SORU = 2
 
-api.get('/api/quiz', girisGerekli, async (_req, res) => {
+// Soru seti sunucuda imzalanır (kullanıcı + hafta + soru kimlikleri): öğrenci cevabını bildiği soruları kendisi seçemesin.
+// shortcut: anahtar her açılışta yenilenir, sunucu yeniden başlarsa açık yarışma geçersiz olur; kullanıcı yeniden başlatır
+const QUIZ_ANAHTAR = randomBytes(32)
+const quizImza = (kullaniciId, idler) =>
+  createHmac('sha256', QUIZ_ANAHTAR)
+    .update(`${kullaniciId}|${trHaftaBasi().toISOString()}|${idler.map(String).sort().join(',')}`)
+    .digest('hex')
+
+api.get('/api/quiz', girisGerekli, async (req, res) => {
   const [rows] = await db.query('SELECT id, ad FROM rehber WHERE dogrulandi = 1 ORDER BY RAND() LIMIT ?', [REHBER_SORU])
   const bilgi = BILGI_SORULARI.map((s, i) => ({ id: `b${i}`, soru: s.soru, secenekler: s.secenekler }))
     .sort(() => Math.random() - 0.5)
     .slice(0, BILGI_SORU)
-  res.json([...rows, ...bilgi])
+  const sorular = [...rows, ...bilgi]
+  res.json({ sorular, imza: quizImza(req.kullanici.id, sorular.map((s) => s.id)) })
 })
 
 api.post('/api/quiz', girisGerekli, async (req, res) => {
   const cevaplar = req.body?.cevaplar ?? {}
   const anahtarlar = Object.keys(cevaplar)
+  const imza = Buffer.from(String(req.body?.imza ?? ''), 'hex')
+  const beklenen = Buffer.from(quizImza(req.kullanici.id, anahtarlar), 'hex')
+  if (imza.length !== beklenen.length || !timingSafeEqual(imza, beklenen)) throw new Hata(400, 'Sorular geçersiz, yarışmayı yeniden başlatın.')
   const bilgiIdler = anahtarlar.filter((a) => /^b\d+$/.test(a) && BILGI_SORULARI[a.slice(1)])
   const idler = anahtarlar.filter((a) => /^\d+$/.test(a)).map(Number)
   const [[{ n }]] = await db.query('SELECT COUNT(*) n FROM rehber WHERE dogrulandi = 1')
