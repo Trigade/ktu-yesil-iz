@@ -32,15 +32,18 @@ export default function Quiz({ kapat }) {
   return (
     <Pencere baslik="Haftalık bilgi yarışması" kapat={kapat}>
       {hata && <p className="hata">{hata}</p>}
-      {sorular?.length === 0 && <p className="bos">Henüz soru yok. Rehber biyoloji ekibince doğrulandıkça sorular eklenecek.</p>}
+      {sorular?.length === 0 && <p className="bos">Henüz soru yok.</p>}
       {sorular?.length > 0 && (
         <form onSubmit={gonder}>
           <p className="kaynak">Her doğru cevap 2 puan. Puan haftada bir kez verilir.</p>
           {sorular.map((s) => {
             const dogru = sonuc?.dogrular[s.id]
+            // bilgi sorusu: seçenekler sorunun kendisinde; rehber sorusu: kutu türleri
+            const secenekler = s.soru ? s.secenekler.map((ad, i) => [String(i), ad]) : Object.entries(TURLER).map(([t, { ad }]) => [t, ad])
+            const dogruAd = dogru && Object.fromEntries(secenekler)[dogru]
             return (
               <label key={s.id}>
-                {s.ad} hangi kutuya?
+                {s.soru || `${s.ad} hangi kutuya?`}
                 <select
                   required
                   disabled={!!sonuc}
@@ -48,17 +51,18 @@ export default function Quiz({ kapat }) {
                   onChange={(e) => setCevaplar({ ...cevaplar, [s.id]: e.target.value })}
                 >
                   <option value="">Seçin…</option>
-                  {Object.entries(TURLER).map(([t, { ad }]) => (
-                    <option key={t} value={t}>
+                  {secenekler.map(([deger, ad]) => (
+                    <option key={deger} value={deger}>
                       {ad}
                     </option>
                   ))}
                 </select>
                 {dogru && (
                   <span className={dogru === cevaplar[s.id] ? 'dogru' : 'hata'}>
-                    {dogru === cevaplar[s.id] ? 'Doğru' : `Yanlış, doğrusu: ${TURLER[dogru].ad}`}
+                    {dogru === cevaplar[s.id] ? 'Doğru' : `Yanlış, doğrusu: ${dogruAd}`}
                   </span>
                 )}
+                {sonuc?.aciklamalar?.[s.id] && <span className="kaynak">{sonuc.aciklamalar[s.id]}</span>}
               </label>
             )
           })}

@@ -26,7 +26,15 @@ app.use(oturum)
 app.use(giris)
 app.use(api)
 app.use('/api', (_req, res) => res.status(404).json({ message: 'Bulunamadı.' }))
-app.use(express.static(fileURLToPath(new URL('../dist', import.meta.url))))
+// sw.js, manifest ve sayfa her açılışta tazelenir; adı içerikle değişen derleme dosyaları bir yıl önbellekte kalır
+app.use(
+  express.static(fileURLToPath(new URL('../dist', import.meta.url)), {
+    setHeaders: (res, yol) => {
+      if (/[\\/](sw\.js|manifest\.webmanifest|index\.html)$/.test(yol)) res.setHeader('Cache-Control', 'no-cache')
+      else if (/[\\/]assets[\\/]/.test(yol)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
+    },
+  }),
+)
 
 app.use((err, _req, res, _next) => {
   if (err.status && err.status < 500) return res.status(err.status).json({ message: err.message, ...err.ek })

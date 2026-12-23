@@ -2,15 +2,15 @@
 // Kaynak: Türkiye mevzuatı ve yaygın belediye/sıfır atık uygulaması; biyoloji ekibi doğruladıkça panelden işaretlenir.
 // Biçim: [kutu, gerekçe, kaynak, ['Ad|eş anlamlılar', ...]]
 
-const SA = 'Sıfır Atık Yönetmeliği (RG 12.07.2019, 30829), Çevre, Şehircilik ve İklim Değişikliği Bakanlığı'
-const AMB = 'Ambalaj Atıklarının Kontrolü Yönetmeliği; Sıfır Atık Yönetmeliği (RG 30829)'
-const PIL = 'Atık Pil ve Akümülatörlerin Kontrolü Yönetmeliği (RG 31.08.2004, 25569); TAP Derneği'
-const AEEE = 'Atık Elektrikli ve Elektronik Eşyaların Kontrolü Yönetmeliği; Sıfır Atık Yönetmeliği (mor ekipman)'
-const YAG = 'Bitkisel Atık Yağların Kontrolü Yönetmeliği; Sıfır Atık Yönetmeliği (koyu mavi ekipman)'
-const ILAC = 'Sıfır Atık Yönetmeliği (atık ilaç: beyaz ekipman, eczaneler)'
-const TEH = 'Atık Yönetimi Yönetmeliği (tehlikeli atıklar); Sıfır Atık Yönetmeliği'
-const TEKS = 'Sıfır Atık Yönetmeliği (tekstil: pembe ekipman)'
-const GENEL = 'Sıfır Atık Yönetmeliği; yaygın belediye ayrıştırma uygulaması'
+export const SA = 'Sıfır Atık Yönetmeliği (RG 12.07.2019, 30829), Çevre, Şehircilik ve İklim Değişikliği Bakanlığı'
+export const AMB = 'Ambalaj Atıklarının Kontrolü Yönetmeliği; Sıfır Atık Yönetmeliği (RG 30829)'
+export const PIL = 'Atık Pil ve Akümülatörlerin Kontrolü Yönetmeliği (RG 31.08.2004, 25569); TAP Derneği'
+export const AEEE = 'Atık Elektrikli ve Elektronik Eşyaların Kontrolü Yönetmeliği; Sıfır Atık Yönetmeliği (mor ekipman)'
+export const YAG = 'Bitkisel Atık Yağların Kontrolü Yönetmeliği; Sıfır Atık Yönetmeliği (koyu mavi ekipman)'
+export const ILAC = 'Sıfır Atık Yönetmeliği (atık ilaç: beyaz ekipman, eczaneler)'
+export const TEH = 'Atık Yönetimi Yönetmeliği (tehlikeli atıklar); Sıfır Atık Yönetmeliği'
+export const TEKS = 'Sıfır Atık Yönetmeliği (tekstil: pembe ekipman)'
+export const GENEL = 'Sıfır Atık Yönetmeliği; yaygın belediye ayrıştırma uygulaması'
 
 export const REHBER_GRUPLARI = [
   // ---------------- PLASTİK ----------------
@@ -312,10 +312,10 @@ export const REHBER_GRUPLARI = [
 ]
 
 // Düz liste; aynı ad iki kez geçerse ilk kayıt kalır
-export function rehberKayitlari() {
+export function rehberKayitlari(gruplar = REHBER_GRUPLARI) {
   const gorulen = new Set()
   const kayitlar = []
-  for (const [kutu, gerekce, kaynak, ogeler] of REHBER_GRUPLARI)
+  for (const [kutu, gerekce, kaynak, ogeler] of gruplar)
     for (const oge of ogeler) {
       const [ad, es_anlamlilar = ''] = oge.split('|')
       const anahtar = ad.toLocaleLowerCase('tr')

@@ -17,8 +17,9 @@ process.env.GOREVLILER = 'gorevli@ktu.edu.tr'
 delete process.env.SMTP_HOST
 
 const { app } = await import('./app.js')
-const { db, tablolariKur, rehberYukle, rehberTurleriV2, rehberHepsiDogrulandi, gercekKutularYukle } = await import('./db.js')
+const { db, tablolariKur, rehberYukle, rehberTurleriV2, rehberHepsiDogrulandi, rehberEkYukle, gercekKutularYukle } = await import('./db.js')
 const { gidenler } = await import('./eposta.js')
+const { BILGI_SORULARI } = await import('./quiz-sorulari.js')
 
 let sunucu, adres
 before(async () => {
@@ -199,6 +200,15 @@ test('API kuralları', async (t) => {
     assert.equal(await rehberHepsiDogrulandi(), hazir.length)
     assert.equal(await rehberHepsiDogrulandi(), 0)
     assert.ok((await istek('/api/rehber')).o.every((r) => r.dogrulandi))
+    // rehber eki: açılışta bir kez eklendi; canlıdaki eski rehberde yalnızca olmayan adlar doğrulanmış olarak eklenir
+    assert.ok(hazir.length >= 1500, 'temel rehber + ek')
+    assert.ok(hazir.some((r) => r.ad === 'Hamsi konservesi kutusu' && r.kutu === 'metal'))
+    await db.query("DELETE FROM rehber WHERE ad IN ('Hamsi konservesi kutusu', 'Kullanılmış petri kabı')")
+    await db.query("UPDATE rehber SET dogrulandi = 0 WHERE ad = 'Tiner'")
+    await db.query("DELETE FROM kurulum WHERE anahtar = 'rehber_ek_1'")
+    assert.equal(await rehberEkYukle(), 2)
+    const [[tiner]] = await db.query("SELECT dogrulandi FROM rehber WHERE ad = 'Tiner'")
+    assert.equal(tiner.dogrulandi, 0, 'var olan kayda dokunulmaz')
     assert.equal(await rehberYukle(), 0, 'dolu rehbere tekrar yüklenmez')
     await db.query('DELETE FROM rehber')
     for (const ad of ['Pil', 'Cam şişe', 'Termal fiş'])
@@ -295,13 +305,24 @@ test('API kuralları', async (t) => {
 
   await t.test('bilgi yarışması', async () => {
     const sorular = (await istek('/api/quiz', { token: ogr.token })).o
-    assert.equal(sorular.length, 3)
-    assert.equal(sorular[0].kutu, undefined, 'cevap soruyla gelmez')
+    assert.equal(sorular.length, 5, '3 rehber + 2 bilgi sorusu')
+    const bilgi = sorular.filter((s) => s.soru)
+    assert.equal(bilgi.length, 2)
+    assert.ok(sorular.every((s) => s.kutu === undefined && s.dogru === undefined), 'cevap soruyla gelmez')
     assert.equal((await istek('/api/quiz', { method: 'POST', body: { cevaplar: { [sorular[0].id]: 'pil' } }, token: ogr.token })).s, 400)
-    const cevaplar = Object.fromEntries(sorular.map((s) => [s.id, 'genel']))
+    // rehber: 'genel' 3 sorudan 2'sinde doğru (Pil hariç); bilgi: biri doğru biri yanlış
+    const dogruCevap = (s) => String(BILGI_SORULARI[s.id.slice(1)].dogru)
+    const cevaplar = Object.fromEntries(sorular.map((s) => [s.id, s.soru ? '' : 'genel']))
+    cevaplar[bilgi[0].id] = dogruCevap(bilgi[0])
+    cevaplar[bilgi[1].id] = String((Number(dogruCevap(bilgi[1])) + 1) % bilgi[1].secenekler.length)
+    const sahte = { ...cevaplar, b9999: '0' }
+    delete sahte[bilgi[0].id]
+    assert.equal((await istek('/api/quiz', { method: 'POST', body: { cevaplar: sahte }, token: ogr.token })).s, 400, 'olmayan bilgi sorusu')
     const ilk = (await istek('/api/quiz', { method: 'POST', body: { cevaplar }, token: ogr.token })).o
-    assert.equal(ilk.dogru, 2)
-    assert.equal(ilk.puan, 4)
+    assert.equal(ilk.dogru, 3)
+    assert.equal(ilk.puan, 6)
+    assert.equal(ilk.dogrular[bilgi[1].id], dogruCevap(bilgi[1]))
+    assert.ok(ilk.aciklamalar[bilgi[0].id])
     const ikinci = (await istek('/api/quiz', { method: 'POST', body: { cevaplar }, token: ogr.token })).o
     assert.equal(ikinci.tekrar, true, 'haftada bir puan')
     assert.equal(ikinci.puan, 0)

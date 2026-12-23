@@ -4,6 +4,7 @@ import { atikSecimi, ekoToplam, mesafe } from '../web/src/lib.js'
 import { db, kullaniciIslemi, yeniQr } from './db.js'
 import { girisGerekli, izinGerekli } from './giris.js'
 import { Hata } from './hata.js'
+import { BILGI_SORULARI } from './quiz-sorulari.js'
 import { FAKULTELER, PUAN, SINIR, SORUNLAR, TURLER, VERILEBILIR, epostaKontrol, etkinRol, trAyBasi, trGunBasi, trHaftaBasi, yoneticiMi } from './kurallar.js'
 
 export const api = Router()
@@ -211,26 +212,41 @@ api.get('/api/eko', async (req, res) => {
   })
 })
 
-// --- Haftalık bilgi yarışması: doğrulanmış rehber kayıtlarından en çok 5 soru ---
+// --- Haftalık bilgi yarışması: doğrulanmış rehberden 3 "hangi kutuya" sorusu + 2 bilgi sorusu (server/quiz-sorulari.js) ---
+// Bilgi sorularının kimliği "b" + sırasıdır; cevap seçeneğin sırasıdır (metin olarak)
+const REHBER_SORU = 3
+const BILGI_SORU = 2
 
 api.get('/api/quiz', girisGerekli, async (_req, res) => {
-  const [rows] = await db.query('SELECT id, ad FROM rehber WHERE dogrulandi = 1 ORDER BY RAND() LIMIT 5')
-  res.json(rows)
+  const [rows] = await db.query('SELECT id, ad FROM rehber WHERE dogrulandi = 1 ORDER BY RAND() LIMIT ?', [REHBER_SORU])
+  const bilgi = BILGI_SORULARI.map((s, i) => ({ id: `b${i}`, soru: s.soru, secenekler: s.secenekler }))
+    .sort(() => Math.random() - 0.5)
+    .slice(0, BILGI_SORU)
+  res.json([...rows, ...bilgi])
 })
 
 api.post('/api/quiz', girisGerekli, async (req, res) => {
   const cevaplar = req.body?.cevaplar ?? {}
-  const idler = Object.keys(cevaplar).map(Number)
+  const anahtarlar = Object.keys(cevaplar)
+  const bilgiIdler = anahtarlar.filter((a) => /^b\d+$/.test(a) && BILGI_SORULARI[a.slice(1)])
+  const idler = anahtarlar.filter((a) => /^\d+$/.test(a)).map(Number)
   const [[{ n }]] = await db.query('SELECT COUNT(*) n FROM rehber WHERE dogrulandi = 1')
-  const soruSayisi = Math.min(5, n)
+  const soruSayisi = Math.min(REHBER_SORU, n)
   const [sorular] = idler.length
     ? await db.query('SELECT id, kutu FROM rehber WHERE dogrulandi = 1 AND id IN (?)', [idler])
     : [[]]
-  if (!soruSayisi || idler.length !== soruSayisi || sorular.length !== soruSayisi)
+  if (
+    idler.length !== soruSayisi ||
+    sorular.length !== soruSayisi ||
+    bilgiIdler.length !== BILGI_SORU ||
+    anahtarlar.length !== soruSayisi + BILGI_SORU
+  )
     throw new Hata(400, 'Sorular geçersiz, yarışmayı yeniden başlatın.')
 
-  const dogrular = Object.fromEntries(sorular.map((s) => [s.id, s.kutu]))
-  const dogru = sorular.filter((s) => cevaplar[s.id] === s.kutu).length
+  const bilgi = bilgiIdler.map((id) => ({ id, ...BILGI_SORULARI[id.slice(1)] }))
+  const dogrular = Object.fromEntries([...sorular.map((s) => [s.id, s.kutu]), ...bilgi.map((s) => [s.id, String(s.dogru)])])
+  const aciklamalar = Object.fromEntries(bilgi.map((s) => [s.id, s.aciklama]))
+  const dogru = Object.entries(dogrular).filter(([id, d]) => cevaplar[id] === d).length
   const tekrar = await kullaniciIslemi(req.kullanici.id, async (c) => {
     const [[once]] = await c.query("SELECT id FROM puanlar WHERE kullanici_id = ? AND tur = 'bilgi' AND created >= ? LIMIT 1", [
       req.kullanici.id,
@@ -239,7 +255,7 @@ api.post('/api/quiz', girisGerekli, async (req, res) => {
     if (!once) await c.query("INSERT INTO puanlar (kullanici_id, tur, puan) VALUES (?, 'bilgi', ?)", [req.kullanici.id, dogru * PUAN.bilgiDogru])
     return !!once
   })
-  res.json({ dogru, puan: tekrar ? 0 : dogru * PUAN.bilgiDogru, dogrular, tekrar })
+  res.json({ dogru, puan: tekrar ? 0 : dogru * PUAN.bilgiDogru, dogrular, aciklamalar, tekrar })
 })
 
 // --- Yönetim (görevli): kutular ve rehber ---

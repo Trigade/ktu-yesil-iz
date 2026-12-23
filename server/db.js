@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto'
 import mysql from 'mysql2/promise'
+import { REHBER_EK } from './rehber-ek.js'
 import { rehberKayitlari } from './rehber-veri.js'
 import GERCEK_KUTULAR from './gercek-kutular.json' with { type: 'json' }
 
@@ -192,6 +193,19 @@ export const rehberTurleriV2 = () =>
 export const rehberHepsiDogrulandi = () =>
   birKez('rehber_dogrulandi', async () => (await db.query('UPDATE rehber SET dogrulandi = 1 WHERE dogrulandi = 0'))[0].affectedRows)
 
+// Rehber eki (server/rehber-ek.js): rehberde aynı adla kayıt yoksa doğrulanmış olarak bir kez eklenir
+export const rehberEkYukle = () =>
+  birKez('rehber_ek_1', async () => {
+    const [mevcut] = await db.query('SELECT ad FROM rehber')
+    const var_ = new Set(mevcut.map((r) => r.ad.toLocaleLowerCase('tr')))
+    return topluEkle(
+      'INSERT INTO rehber (ad, es_anlamlilar, kutu, gerekce, kaynak, dogrulandi) VALUES ?',
+      rehberKayitlari(REHBER_EK)
+        .filter((r) => !var_.has(r.ad.toLocaleLowerCase('tr')))
+        .map((r) => [r.ad, r.es_anlamlilar, r.kutu, r.gerekce, r.kaynak, 1]),
+    )
+  })
+
 export const yeniQr = () => Array.from({ length: 12 }, () => 'abcdefghijkmnpqrstuvwxyz23456789'[randomInt(32)]).join('')
 
 // Sahadan alınan gerçek kutu envanteri (server/gercek-kutular.json, kaynak: KTÜ Yeşil İz koordinat Excel'i).
@@ -221,6 +235,7 @@ export function dbHazir() {
     .then(rehberYukle)
     .then(rehberTurleriV2)
     .then(rehberHepsiDogrulandi)
+    .then(rehberEkYukle)
     .then(gercekKutularYukle)
     .catch((err) => {
       kurulum = null

@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { BILGI_SORULARI } from './quiz-sorulari.js'
 import { epostaKontrol, etkinRol, izinler, kodBeklemeDk, trGunBasi, trHaftaBasi, trAyBasi } from './kurallar.js'
 
 test('yalnızca KTÜ modu açıkken yalnızca KTÜ e-postaları kabul edilir', () => {
@@ -47,4 +48,15 @@ test('roller: izinler ve sabit yönetici', () => {
   assert.equal(etkinRol('yonetici@ktu.edu.tr', 'ogrenci'), 'yonetici', 'ortam değişkeni veritabanındaki rolü ezer')
   assert.equal(etkinRol('biri@ktu.edu.tr', 'uydurma'), 'ogrenci')
   delete process.env.YONETICILER
+})
+
+test('bilgi soruları biçimi', () => {
+  assert.ok(BILGI_SORULARI.length >= 30)
+  assert.equal(new Set(BILGI_SORULARI.map((s) => s.soru)).size, BILGI_SORULARI.length, 'aynı soru iki kez yok')
+  for (const s of BILGI_SORULARI) {
+    assert.ok(s.secenekler.length >= 3 && s.secenekler.length <= 4, s.soru)
+    assert.equal(new Set(s.secenekler).size, s.secenekler.length, s.soru)
+    assert.ok(Number.isInteger(s.dogru) && s.dogru >= 0 && s.dogru < s.secenekler.length, s.soru)
+    assert.ok(s.aciklama, s.soru)
+  }
 })
