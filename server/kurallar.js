@@ -1,4 +1,5 @@
 // Saf kurallar: veritabanı bilmez, test edilir (kurallar.test.js)
+import { ROLLER } from '../web/src/lib.js'
 
 export const PUAN = { qr: 5, bildirim: 10, bilgiDogru: 2 }
 export const SINIR = { qrMetre: 50, qrDogruluk: 100, qrGunluk: 3, bildirimGunluk: 10, kodGunluk: 6, kodDeneme: 5 }
@@ -28,9 +29,21 @@ export function epostaKontrol(email, yalnizKtu = sadeceKtu()) {
   return /^[a-z0-9._%+-]+$/.test(ad || '') && fazla === undefined && alanGecerli && e.length <= 190 ? e : null
 }
 
-export function gorevliMi(email) {
-  return (process.env.GOREVLILER || '').toLowerCase().split(',').map((s) => s.trim()).includes(email)
+// Sabit yöneticiler ortam değişkeninden gelir (eski adı GOREVLILER); panelden kimse yönetici yapılamaz
+export function yoneticiMi(email) {
+  return (process.env.YONETICILER ?? process.env.GOREVLILER ?? '').toLowerCase().split(',').map((s) => s.trim()).includes(email)
 }
+
+// Panelden verilebilen roller (yönetici yalnızca ortam değişkeninden)
+export const VERILEBILIR = ['ogrenci', 'editor', 'gorevli']
+const IZINLER = {
+  rehber: ['editor', 'gorevli', 'yonetici'],
+  bildirim: ['gorevli', 'yonetici'],
+  kutu: ['gorevli', 'yonetici'],
+  rol: ['yonetici'],
+}
+export const etkinRol = (email, rol) => (yoneticiMi(email) ? 'yonetici' : ROLLER[rol] ? rol : 'ogrenci')
+export const izinler = (rol) => Object.keys(IZINLER).filter((i) => IZINLER[i].includes(rol))
 
 // Türkiye saati (UTC+3, yaz saati yok) ile günün, haftanın (pazartesi) ve ayın başlangıcı; UTC Date döner
 const TR = 3 * 3600 * 1000

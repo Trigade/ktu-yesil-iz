@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, tokenAyarla } from './api.js'
 import Pencere from './Pencere.jsx'
-import { FAKULTELER, ROZETLER, SORUNLAR } from './lib.js'
+import { FAKULTELER, ROLLER, ROZETLER, SORUNLAR } from './lib.js'
 
 const DURUM = { '': 'İnceleniyor', onaylandi: 'Onaylandı (+10 puan)', reddedildi: 'Reddedildi' }
 const PUAN_TURU = { qr: 'QR okutma', bildirim: 'Onaylanan bildirim', bilgi: 'Bilgi yarışması' }
@@ -73,10 +73,10 @@ export default function Puan({ kullanici, kullaniciGuncelle, kapat, girisAc, qui
             <dd>{tarih(ben.kullanici.uyelik)}</dd>
           </>
         )}
-        {kullanici?.gorevli && (
+        {kullanici?.rol && kullanici.rol !== 'ogrenci' && (
           <>
             <dt>Rol</dt>
-            <dd>Görevli</dd>
+            <dd>{ROLLER[kullanici.rol]}</dd>
           </>
         )}
       </dl>

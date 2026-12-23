@@ -101,6 +101,17 @@ const TABLOLAR = [
     FOREIGN KEY (kullanici_id) REFERENCES kullanicilar(id) ON DELETE CASCADE,
     FOREIGN KEY (kutu_id) REFERENCES kutular(id) ON DELETE SET NULL
   )`,
+  // Kim kime hangi rolü verdi (görevli denetimi)
+  `CREATE TABLE IF NOT EXISTS rol_kayitlari (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    hedef_id INT NOT NULL,
+    veren_id INT NULL,
+    eski VARCHAR(10) NOT NULL,
+    yeni VARCHAR(10) NOT NULL,
+    created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (hedef_id) REFERENCES kullanicilar(id) ON DELETE CASCADE,
+    FOREIGN KEY (veren_id) REFERENCES kullanicilar(id) ON DELETE SET NULL
+  )`,
   `CREATE TABLE IF NOT EXISTS puanlar (
     id INT AUTO_INCREMENT PRIMARY KEY,
     kullanici_id INT NOT NULL,
@@ -120,6 +131,7 @@ export async function tablolariKur() {
   for (const t of TABLOLAR) await db.query(`${t} ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`)
   // Sonradan eklenen sütunlar canlıdaki eski tablolara da eklenir
   await sutunEkle('kullanicilar', 'sifre_hash', 'VARCHAR(200) NULL AFTER fakulte')
+  await sutunEkle('kullanicilar', 'rol', "VARCHAR(10) NOT NULL DEFAULT 'ogrenci' AFTER sifre_hash")
   await sutunEkle('kutular', 'test', 'TINYINT(1) NOT NULL DEFAULT 0 AFTER pasif')
 }
 

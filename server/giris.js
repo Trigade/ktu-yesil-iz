@@ -4,7 +4,7 @@ import { promisify } from 'node:util'
 import { db } from './db.js'
 import { epostaGonder } from './eposta.js'
 import { Hata } from './hata.js'
-import { SINIR, epostaKontrol, gorevliMi, kodBeklemeDk, sadeceKtu } from './kurallar.js'
+import { SINIR, epostaKontrol, etkinRol, izinler, kodBeklemeDk, sadeceKtu } from './kurallar.js'
 
 const ozet = (s) => createHash('sha256').update(s).digest('hex')
 const OTURUM_GUN = 30
@@ -33,7 +33,12 @@ async function oturumAc(res, kullanici) {
     kullanici.id,
   ])
   await db.query('DELETE FROM oturumlar WHERE son < NOW()')
-  res.json({ token, kullanici: { id: kullanici.id, email: kullanici.email, fakulte: kullanici.fakulte, gorevli: gorevliMi(kullanici.email) } })
+  res.json({ token, kullanici: kullaniciJson(kullanici) })
+}
+
+const kullaniciJson = (k) => {
+  const rol = etkinRol(k.email, k.rol)
+  return { id: k.id, email: k.email, fakulte: k.fakulte, rol, izinler: izinler(rol) }
 }
 
 // Her istekte Bearer token varsa kullanıcıyı yükler
@@ -41,10 +46,10 @@ export async function oturum(req, _res, next) {
   const token = req.get('authorization')?.match(/^Bearer (\w+)$/)?.[1]
   if (token) {
     const [[k]] = await db.query(
-      'SELECT k.id, k.email, k.fakulte FROM oturumlar o JOIN kullanicilar k ON k.id = o.kullanici_id WHERE o.token_hash = ? AND o.son > NOW()',
+      'SELECT k.id, k.email, k.fakulte, k.rol FROM oturumlar o JOIN kullanicilar k ON k.id = o.kullanici_id WHERE o.token_hash = ? AND o.son > NOW()',
       [ozet(token)],
     )
-    if (k) req.kullanici = { ...k, gorevli: gorevliMi(k.email) }
+    if (k) req.kullanici = kullaniciJson(k)
   }
   next()
 }
@@ -54,8 +59,9 @@ export function girisGerekli(req, _res, next) {
   next()
 }
 
-export function gorevliGerekli(req, _res, next) {
-  if (!req.kullanici?.gorevli) throw new Hata(403, 'Yalnızca görevliler.')
+// izin: rehber | bildirim | kutu | rol (server/kurallar.js → IZINLER)
+export const izinGerekli = (izin) => (req, _res, next) => {
+  if (!req.kullanici?.izinler.includes(izin)) throw new Hata(403, 'Bu işlem için yetkiniz yok.')
   next()
 }
 

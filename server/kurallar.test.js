@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { epostaKontrol, kodBeklemeDk, trGunBasi, trHaftaBasi, trAyBasi } from './kurallar.js'
+import { epostaKontrol, etkinRol, izinler, kodBeklemeDk, trGunBasi, trHaftaBasi, trAyBasi } from './kurallar.js'
 
 test('yalnızca KTÜ modu açıkken yalnızca KTÜ e-postaları kabul edilir', () => {
   const ktuEpostasi = (e) => epostaKontrol(e, true)
@@ -36,4 +36,15 @@ test('varsayılan modda her geçerli e-posta kabul edilir', () => {
   assert.equal(epostaKontrol('alé@gmail.com'), null, 'ASCII dışı harf yok')
   assert.equal(epostaKontrol('a@gmaıl.com'), null, 'alan adında da ASCII')
   assert.equal(epostaKontrol('ali@gmail..com'), null)
+})
+
+test('roller: izinler ve sabit yönetici', () => {
+  process.env.YONETICILER = 'yonetici@ktu.edu.tr'
+  assert.deepEqual(izinler('ogrenci'), [])
+  assert.deepEqual(izinler('editor'), ['rehber'])
+  assert.deepEqual(izinler('gorevli'), ['rehber', 'bildirim', 'kutu'])
+  assert.deepEqual(izinler('yonetici'), ['rehber', 'bildirim', 'kutu', 'rol'])
+  assert.equal(etkinRol('yonetici@ktu.edu.tr', 'ogrenci'), 'yonetici', 'ortam değişkeni veritabanındaki rolü ezer')
+  assert.equal(etkinRol('biri@ktu.edu.tr', 'uydurma'), 'ogrenci')
+  delete process.env.YONETICILER
 })

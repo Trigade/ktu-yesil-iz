@@ -116,8 +116,9 @@ test('API kuralları', async (t) => {
 
     ogr = await girisYap('ogrenci@ogr.ktu.edu.tr')
     gorevli = await girisYap('gorevli@ktu.edu.tr')
-    assert.equal(ogr.kullanici.gorevli, false)
-    assert.equal(gorevli.kullanici.gorevli, true)
+    assert.equal(ogr.kullanici.rol, 'ogrenci')
+    assert.deepEqual(ogr.kullanici.izinler, [])
+    assert.equal(gorevli.kullanici.rol, 'yonetici', 'GOREVLILER (eski ad) sabit yönetici sayılır')
     assert.equal((await istek('/api/ben', { token: 'yanlis' })).s, 401)
 
     // şifreyle giriş; kısa şifre kod hakkı harcamaz
@@ -289,6 +290,46 @@ test('API kuralları', async (t) => {
     const ikinci = (await istek('/api/quiz', { method: 'POST', body: { cevaplar }, token: ogr.token })).o
     assert.equal(ikinci.tekrar, true, 'haftada bir puan')
     assert.equal(ikinci.puan, 0)
+  })
+
+  await t.test('roller', async () => {
+    const yetkili = await girisYap('yetkili@ogr.ktu.edu.tr')
+    const rolVer = (email, rol, token = gorevli.token) => istek('/api/yonetim/roller', { method: 'PUT', body: { email, rol }, token })
+    const rehberEkle = () => istek('/api/yonetim/rehber', { method: 'POST', body: { ad: `Deneme ${Math.random()}`, kutu: 'genel' }, token: yetkili.token })
+
+    assert.equal((await rolVer('yetkili@ogr.ktu.edu.tr', 'editor', ogr.token)).s, 403, 'öğrenci rol veremez')
+    assert.equal((await rolVer('yok@ogr.ktu.edu.tr', 'editor')).s, 404, 'kayıtsız kişiye rol verilmez')
+    assert.equal((await rolVer('yetkili@ogr.ktu.edu.tr', 'yonetici')).s, 400, 'panelden yönetici yapılamaz')
+    assert.equal((await rolVer('gorevli@ktu.edu.tr', 'ogrenci')).s, 400, 'sabit yönetici panelden düşürülemez')
+    assert.equal((await rehberEkle()).s, 403)
+
+    // editör: yalnızca rehber; rol oturum kapanmadan hemen geçerli
+    assert.equal((await rolVer('YETKILI@ogr.ktu.edu.tr', 'editor')).s, 200)
+    assert.deepEqual((await istek('/api/ben', { token: yetkili.token })).o.kullanici.izinler, ['rehber'])
+    assert.equal((await rehberEkle()).s, 200)
+    assert.equal((await istek('/api/yonetim/kutular', { token: yetkili.token })).s, 403)
+    assert.equal((await istek('/api/bildirimler', { token: yetkili.token })).s, 403)
+
+    // görevli: bildirim ve kutu, ama rol yönetimi yok
+    assert.equal((await rolVer('yetkili@ogr.ktu.edu.tr', 'gorevli')).s, 200)
+    assert.equal((await istek('/api/yonetim/kutular', { token: yetkili.token })).s, 200)
+    assert.equal((await istek('/api/bildirimler', { token: yetkili.token })).s, 200)
+    assert.equal((await istek('/api/yonetim/roller', { token: yetkili.token })).s, 403)
+    assert.equal((await rolVer('yetkili@ogr.ktu.edu.tr', 'ogrenci', yetkili.token)).s, 403)
+
+    const { o } = await istek('/api/yonetim/roller', { token: gorevli.token })
+    assert.deepEqual(o.kullanicilar, [{ email: 'yetkili@ogr.ktu.edu.tr', rol: 'gorevli', sabit: false }])
+    assert.deepEqual(
+      o.kayitlar.map((r) => [r.hedef, r.veren, r.eski, r.yeni]),
+      [
+        ['yetkili@ogr.ktu.edu.tr', 'gorevli@ktu.edu.tr', 'editor', 'gorevli'],
+        ['yetkili@ogr.ktu.edu.tr', 'gorevli@ktu.edu.tr', 'ogrenci', 'editor'],
+      ],
+    )
+
+    // yetkiyi geri alma
+    assert.equal((await rolVer('yetkili@ogr.ktu.edu.tr', 'ogrenci')).s, 200)
+    assert.equal((await istek('/api/bildirimler', { token: yetkili.token })).s, 403)
   })
 
   await t.test('hesap silme', async () => {

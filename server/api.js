@@ -2,9 +2,9 @@ import { Router } from 'express'
 import multer from 'multer'
 import { atikSecimi, ekoToplam, mesafe } from '../web/src/lib.js'
 import { db, kullaniciIslemi, yeniQr } from './db.js'
-import { girisGerekli, gorevliGerekli } from './giris.js'
+import { girisGerekli, izinGerekli } from './giris.js'
 import { Hata } from './hata.js'
-import { FAKULTELER, PUAN, SINIR, SORUNLAR, TURLER, trAyBasi, trGunBasi, trHaftaBasi } from './kurallar.js'
+import { FAKULTELER, PUAN, SINIR, SORUNLAR, TURLER, VERILEBILIR, epostaKontrol, etkinRol, trAyBasi, trGunBasi, trHaftaBasi, yoneticiMi } from './kurallar.js'
 
 export const api = Router()
 
@@ -113,7 +113,7 @@ api.post('/api/bildirimler', girisGerekli, yukle.single('foto'), async (req, res
   res.json({ ok: true })
 })
 
-api.get('/api/bildirimler', gorevliGerekli, async (req, res) => {
+api.get('/api/bildirimler', izinGerekli('bildirim'), async (req, res) => {
   await eskiFotolariSil()
   const [rows] = await db.query(
     `SELECT b.id, b.tur, b.aciklama, b.durum, b.created, b.foto IS NOT NULL AS foto,
@@ -136,13 +136,13 @@ api.get('/api/bildirimler', gorevliGerekli, async (req, res) => {
 })
 
 // Fotoğrafta kişiler görünebilir: yalnızca görevli görür
-api.get('/api/bildirimler/:id/foto', gorevliGerekli, async (req, res) => {
+api.get('/api/bildirimler/:id/foto', izinGerekli('bildirim'), async (req, res) => {
   const [[b]] = await db.query('SELECT foto, foto_tip FROM bildirimler WHERE id = ? AND foto IS NOT NULL', [Number(req.params.id)])
   if (!b) throw new Hata(404, 'Fotoğraf yok.')
   res.set('Cache-Control', 'private, no-store').type(b.foto_tip).send(b.foto)
 })
 
-api.patch('/api/bildirimler/:id', gorevliGerekli, async (req, res) => {
+api.patch('/api/bildirimler/:id', izinGerekli('bildirim'), async (req, res) => {
   const durum = req.body?.durum
   if (!['onaylandi', 'reddedildi'].includes(durum)) throw new Hata(400, 'Geçersiz durum.')
   const id = Number(req.params.id)
@@ -264,19 +264,19 @@ function rehberGirdisi(b) {
   return r
 }
 
-api.get('/api/yonetim/kutular', gorevliGerekli, async (_req, res) => {
+api.get('/api/yonetim/kutular', izinGerekli('kutu'), async (_req, res) => {
   const [rows] = await db.query('SELECT * FROM kutular ORDER BY ad')
   res.json(rows.map((k) => ({ ...kutuJson(k), pasif: !!k.pasif, qr: k.qr })))
 })
 
-api.post('/api/yonetim/kutular', gorevliGerekli, async (req, res) => {
+api.post('/api/yonetim/kutular', izinGerekli('kutu'), async (req, res) => {
   const k = kutuGirdisi(req.body)
   const [r] = await db.query('INSERT INTO kutular SET ?', [{ ...k, qr: yeniQr() }])
   res.json({ id: r.insertId })
 })
 
 // yeniQr: etiket sökülüp taşındıysa eski kodu geçersiz kılar (etiket yeniden basılmalı)
-api.patch('/api/yonetim/kutular/:id', gorevliGerekli, async (req, res) => {
+api.patch('/api/yonetim/kutular/:id', izinGerekli('kutu'), async (req, res) => {
   const k = kutuGirdisi(req.body)
   if (req.body.yeniQr) k.qr = yeniQr()
   const [r] = await db.query('UPDATE kutular SET ? WHERE id = ?', [k, Number(req.params.id)])
@@ -284,18 +284,44 @@ api.patch('/api/yonetim/kutular/:id', gorevliGerekli, async (req, res) => {
   res.json({ ok: true })
 })
 
-api.post('/api/yonetim/rehber', gorevliGerekli, async (req, res) => {
+api.post('/api/yonetim/rehber', izinGerekli('rehber'), async (req, res) => {
   const [r] = await db.query('INSERT INTO rehber SET ?', [rehberGirdisi(req.body)])
   res.json({ id: r.insertId })
 })
 
-api.patch('/api/yonetim/rehber/:id', gorevliGerekli, async (req, res) => {
+api.patch('/api/yonetim/rehber/:id', izinGerekli('rehber'), async (req, res) => {
   const [r] = await db.query('UPDATE rehber SET ? WHERE id = ?', [rehberGirdisi(req.body), Number(req.params.id)])
   if (!r.affectedRows) throw new Hata(404, 'Kayıt bulunamadı.')
   res.json({ ok: true })
 })
 
-api.delete('/api/yonetim/rehber/:id', gorevliGerekli, async (req, res) => {
+api.delete('/api/yonetim/rehber/:id', izinGerekli('rehber'), async (req, res) => {
   await db.query('DELETE FROM rehber WHERE id = ?', [Number(req.params.id)])
   res.json({ ok: true })
+})
+
+// --- Roller (yalnızca yönetici) ---
+
+api.get('/api/yonetim/roller', izinGerekli('rol'), async (_req, res) => {
+  const [rows] = await db.query("SELECT id, email, rol FROM kullanicilar WHERE rol <> 'ogrenci' ORDER BY email")
+  const [kayitlar] = await db.query(
+    `SELECT h.email hedef, v.email veren, r.eski, r.yeni, r.created FROM rol_kayitlari r
+     JOIN kullanicilar h ON h.id = r.hedef_id LEFT JOIN kullanicilar v ON v.id = r.veren_id ORDER BY r.id DESC LIMIT 30`,
+  )
+  res.json({ kullanicilar: rows.map((k) => ({ email: k.email, rol: etkinRol(k.email, k.rol), sabit: yoneticiMi(k.email) })), kayitlar })
+})
+
+// Rol yalnızca kayıtlı kullanıcıya verilir; sabit yöneticiler ve kendi rolü panelden değişmez
+api.put('/api/yonetim/roller', izinGerekli('rol'), async (req, res) => {
+  const email = epostaKontrol(req.body?.email, false)
+  const rol = req.body?.rol
+  if (!email || !VERILEBILIR.includes(rol)) throw new Hata(400, 'Geçersiz e-posta veya rol.')
+  if (yoneticiMi(email)) throw new Hata(400, "Sabit yöneticinin rolü yalnızca Hostinger'daki ortam değişkeninden değişir.")
+  const [[k]] = await db.query('SELECT id, rol FROM kullanicilar WHERE email = ?', [email])
+  if (!k) throw new Hata(404, 'Bu e-postayla kayıtlı kullanıcı yok. Kişi önce uygulamaya bir kez giriş yapmalı.')
+  if (k.rol !== rol) {
+    await db.query('UPDATE kullanicilar SET rol = ? WHERE id = ?', [rol, k.id])
+    await db.query('INSERT INTO rol_kayitlari (hedef_id, veren_id, eski, yeni) VALUES (?, ?, ?, ?)', [k.id, req.kullanici.id, k.rol, rol])
+  }
+  res.json({ email, rol })
 })

@@ -8,6 +8,7 @@ import { konumAl } from './konum.js'
 import Giris from './Giris.jsx'
 import Bildirim from './Bildirim.jsx'
 import Gorevli from './Gorevli.jsx'
+import Roller from './Roller.jsx'
 import Okut from './Okut.jsx'
 import Puan from './Puan.jsx'
 import Quiz from './Quiz.jsx'
@@ -82,7 +83,7 @@ export default function App() {
   const [kullanici, setKullanici] = useState(null)
   // kayıtlı oturum varsa sunucudan doğrulanana kadar QR akışı beklesin (yoksa giriş ekranı yanıp söner)
   const [oturumHazir, setOturumHazir] = useState(!girisVar())
-  const [pencere, setPencere] = useState(QR_KOD ? 'okut' : null) // giris | bildirim | gorevli | okut | quiz | etiket | kutular | rehber
+  const [pencere, setPencere] = useState(QR_KOD ? 'okut' : null) // giris | bildirim | gorevli | okut | quiz | etiket | kutular | rehber | roller
   const [giristenSonra, setGiristenSonra] = useState(null)
   const [veriSurumu, setVeriSurumu] = useState(0)
 
@@ -166,7 +167,7 @@ export default function App() {
           <span>Kampüsünü geri dönüştür 🌱</span>
         </div>
         <div className="hesap">
-          {kullanici?.gorevli && <button onClick={() => setPencere('gorevli')}>Görevli</button>}
+          {kullanici?.izinler?.length > 0 && <button onClick={() => setPencere('gorevli')}>Yönetim</button>}
           {kullanici ? <button onClick={cikis}>Çıkış</button> : <button onClick={() => girisAc()}>Giriş</button>}
         </div>
       </header>
@@ -283,6 +284,7 @@ export default function App() {
       {pencere === 'bildirim' && k && <Bildirim kutu={k} kapat={() => setPencere(null)} />}
       {pencere === 'gorevli' && (
         <Gorevli
+          izinler={kullanici?.izinler || []}
           kapat={() => setPencere(null)}
           goster={(kutu) => {
             setPencere(null)
@@ -304,6 +306,7 @@ export default function App() {
         ))}
       {pencere === 'quiz' && <Quiz kapat={() => setPencere(null)} />}
       {pencere === 'etiket' && <Etiketler kapat={() => setPencere('gorevli')} />}
+      {pencere === 'roller' && <Roller kapat={() => setPencere('gorevli')} />}
       {(pencere === 'kutular' || pencere === 'rehber') && (
         <Yonetim
           tur={pencere}

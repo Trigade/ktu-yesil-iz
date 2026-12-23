@@ -14,7 +14,7 @@ Gerekenler: Node.js 22+, MySQL 8 (veya MariaDB).
 npm install
 ```
 
-`.env.example` dosyasını `.env` olarak kopyalayıp veritabanı bilgilerini girin. `GOREVLILER` satırına kendi KTÜ e-postanızı yazarsanız görevli paneli size açılır.
+`.env.example` dosyasını `.env` olarak kopyalayıp veritabanı bilgilerini girin. `YONETICILER` satırına kendi e-postanızı yazarsanız yönetim paneli size açılır.
 
 ```bash
 npm run ornek-veri
@@ -56,7 +56,16 @@ npm run test:api
 
 ## Görevliler
 
-Görevliler bildirimleri onaylar, kutu ve rehber ekleyip düzenler ve QR etiketlerini yazdırır. Kimin görevli olduğu `GOREVLILER` ortam değişkeninde virgülle ayrılmış e-postalarla belirlenir. Görevli olan kişi uygulamaya normal şekilde giriş yapınca üst menüde "Görevli" butonunu görür.
+Yetkiler sabit rollerle verilir (izin tablosu: `server/kurallar.js`):
+
+| Rol | Yetki |
+|---|---|
+| Öğrenci | Varsayılan: QR, bildirim, puan |
+| Rehber editörü | Atık rehberini ekler, düzenler, doğrular |
+| Görevli | Rehber + bildirim onaylama + kutular ve QR etiketleri |
+| Yönetici | Hepsi + panelden rol verme (Yönetim → Roller) |
+
+Yöneticiler yalnızca `YONETICILER` ortam değişkeninden (virgülle ayrılmış e-postalar; eski adı `GOREVLILER` da okunur) belirlenir; panelden kimse yönetici yapılamaz ve sabit yöneticinin rolü panelden değişmez. Böylece bir yetkili hesabı ele geçirilse bile en üst yetki Hostinger'da kalır. Diğer rolleri yönetici panelden, uygulamaya en az bir kez giriş yapmış kişilere verir; değişiklik hemen geçerli olur ve kim kime ne zaman hangi rolü verdi kaydı tutulur (`rol_kayitlari`). Yetkili kişi giriş yapınca üst menüde "Yönetim" butonunu görür ve yalnızca yetkisi olan bölümleri görür.
 
 - **Kutu ekleme:** Google Haritalar'da kutunun yerine sağ tıklayın ve en üstteki koordinata tıklayın (kopyalanır). Görevli → Kutular → Yeni kutu → Konum alanına yapıştırın.
 - Kaldırılan kutuyu silmeyin, **Pasif** işaretleyin. Eski bildirimler ve puanlar korunur.
@@ -109,7 +118,7 @@ Hostinger'ın "Business/Unlimited" paketi Node.js Web App destekliyor (5 uygulam
    - Build komutu: `npm run build`
    - Giriş dosyası (entry file): `server/index.js`
    - Node sürümü: 22 veya 24
-6. **Ortam değişkenleri** (Node.js paneli → Environment Variables): `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`, `GOREVLILER`. `PORT` değişkenini Hostinger kendisi verir.
+6. **Ortam değişkenleri** (Node.js paneli → Environment Variables): `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`, `YONETICILER` (canlıda hâlâ `GOREVLILER` adıyla duruyorsa değiştirmek gerekmez). `PORT` değişkenini Hostinger kendisi verir.
 7. **Deploy** edin. Görevli e-postasıyla giriş yapın, gerçek kutuları girin, sonra etiketleri yazdırın.
 
 Bu paketin bilinen kısıtları ve uygulamanın bunlara göre yaptıkları:

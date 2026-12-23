@@ -39,6 +39,9 @@ export function kutuEmoji(turler) {
   return '♻️'
 }
 
+// Sunucu da kullanır (server/kurallar.js → yetkiler)
+export const ROLLER = { ogrenci: 'Öğrenci', editor: 'Rehber editörü', gorevli: 'Görevli', yonetici: 'Yönetici' }
+
 export const SORUNLAR = {
   dolu: 'Kutu dolu',
   hasarli: 'Kutu hasarlı / kırık',
