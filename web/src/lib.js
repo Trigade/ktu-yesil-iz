@@ -23,6 +23,8 @@ export const KATMANLAR = {
   uydu: {
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     attribution: 'Uydu: Esri, Maxar, Earthstar Geographics',
+    // Esri kampüs için 18'in üstünde "Map data not yet available" karosu döner; üstünde 18'i büyüt
+    maxNativeZoom: 18,
   },
 }
 
