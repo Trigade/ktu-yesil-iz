@@ -106,17 +106,17 @@ main { position: relative; flex: 1; min-height: 0; display: flex; flex-direction
   content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--renk); margin-right: 4px;
 }
 .atik-resim { width: min(92%,100px); aspect-ratio: 1; background: url(/atiklar.jpg) 0 0 / 400% 300%; }
-.plastik { background-position: 33.333% 0; }
-.cam { background-position: 66.667% 0; }
-.metal { background-position: 100% 0; }
-.organik { background-position: 0 50%; }
-.pil { background-position: 33.333% 50%; }
-.e_atik { background-position: 66.667% 50%; }
-.atik_yag { background-position: 100% 50%; }
-.tekstil { background-position: 0 100%; }
-.ilac { background-position: 33.333% 100%; }
-.genel { background-position: 66.667% 100%; }
-.ozel { background-position: 100% 100%; }
+.atik-resim.plastik { background-position: 33.333% 0; }
+.atik-resim.cam { background-position: 66.667% 0; }
+.atik-resim.metal { background-position: 100% 0; }
+.atik-resim.organik { background-position: 0 50%; }
+.atik-resim.pil { background-position: 33.333% 50%; }
+.atik-resim.e_atik { background-position: 66.667% 50%; }
+.atik-resim.atik_yag { background-position: 100% 50%; }
+.atik-resim.tekstil { background-position: 0 100%; }
+.atik-resim.ilac { background-position: 33.333% 100%; }
+.atik-resim.genel { background-position: 66.667% 100%; }
+.atik-resim.ozel { background-position: 100% 100%; }
 @media (min-width: 650px) {
   .kutu-kartlari { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; }
 }
@@ -134,7 +134,8 @@ main { position: relative; flex: 1; min-height: 0; display: flex; flex-direction
 .eko-kartlar strong { font-size: 30px; font-weight: 800; color: var(--yesil-koyu); }
 .eko-kartlar span { font-size: 13px; color: var(--soluk); }
 .esdeger { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.esdeger li { padding: 12px 14px; border-radius: 14px; background: var(--yesil-zemin); }
+.esdeger li { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 14px; background: var(--yesil-zemin); }
+.esdeger .simge, h3 .simge { color: var(--yesil); }
 .sayac-liste { margin: 0 0 12px; padding: 0; list-style: none; }
 .sayac-liste li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--cizgi); font-size: 14px; }
 .sayac-liste li span { flex: 1; }
@@ -234,8 +235,8 @@ a.ikincil { text-align: center; text-decoration: none; }
 
 /* Faz 3: puanlar, lig, yarışma, etiketler */
 .pencere h3 { margin: 18px 0 8px; font-size: 15px; }
-.pencere select { padding: 10px 12px; border: 1px solid var(--cizgi); border-radius: 10px; font: inherit; font-size: 16px; background: #fff; }
-.pencere .satir select { flex: 1; min-width: 0; }
+.pencere select, .sayfa .satir select { padding: 10px 12px; border: 1px solid var(--cizgi); border-radius: 10px; font: inherit; font-size: 16px; background: #fff; }
+.pencere .satir select, .sayfa .satir select { flex: 1; min-width: 0; }
 .dogru { color: var(--yesil); font-size: 13px; font-weight: 600; }
 .istatistik {
   display: grid; align-content: center; gap: 6px; padding: 18px 6%; border-radius: 20px;
@@ -260,7 +261,7 @@ a.ikincil { text-align: center; text-decoration: none; }
 .rozet.gozcu { background-position: 97.5% 2%; }
 .rozet.bilge { background-position: 2.4% 96%; }
 .rozet.yesil-100 { background-position: 50% 96%; }
-.rozetler li:not(.kazanildi) .rozet { filter: saturate(.52); opacity: .76; }
+.rozetler li:not(.kazanildi) .rozet { filter: grayscale(1); opacity: .6; }
 .madalya b {
   display: grid; place-items: center; width: 28%; aspect-ratio: 1; position: absolute;
   bottom: 5%; right: 6%; background: white; color: #123e35; border-radius: 50%; box-shadow: 0 2px 6px #19313933;

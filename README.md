@@ -77,7 +77,7 @@ Yöneticiler yalnızca `YONETICILER` ortam değişkeninden (virgülle ayrılmı�
 
 ## Arayüz
 
-Tasarım dili (Nunito yazı tipi, renkler, renkli kutu kartları, alt sekme çubuğu, uydu görünümü, Eko Sayaç) sunum ekibinin tasarımından (ktuyesiliz.netlify.app) alındı; resmi uygulama budur. Haritadaki pinler kutunun cinsine göre emoji taşır: 🚮 3/4 bölmeli sıfır atık ünitesi, 🚛 mobil atık getirme merkezi (pil, yağ veya ilaç alan), 🥤 depozito makinesi, diğer çok türlüler ♻️; tek türlü kutularda o türün emojisi. Görevli kutu eklerken konumu uydu görüntüsünde dokunarak ya da "Konumumu kullan" ile seçebilir.
+Arayüz cihazın kendi yazı tipini ve çizgi simgeleri (`web/src/Simge.jsx`) kullanır; logo `web/public/logo.svg`, uygulama ikonları bu logodan üretilir. Atık türü resimleri `atiklar.jpg`, rozetler `madalyalar.jpg` (kazanılmamışlar gri ve kilitli), puan kartının zemini `karadeniz.jpg` içindedir. Haritadaki pinler kutunun cinsine göre simge taşır (`web/src/haritaSimgeleri.js`): mobil atık getirme merkezi, depozito makinesi, kâğıt, PET kumbarası, tekstil; 3 bölmeli üniteler ve diğerleri geri dönüşüm simgesiyle gösterilir. Görevli kutu eklerken konumu uydu görüntüsünde dokunarak ya da "Konumumu kullan" ile seçebilir.
 
 **Eko Sayaç:** Kullanıcı QR okuturken isteğe bağlı olarak ne attığını seçer (en çok 10 adet); kayıt yalnızca konumu doğrulanan okutmada tutulur ve puanı değiştirmez, böylece sayıyı şişirmenin bir getirisi yoktur. Su ve CO₂ katsayıları `web/src/lib.js` → `ATIKLAR` içindedir; sunum ekibinin değerleridir, biyoloji ekibi kaynaklarla doğrulamalıdır.
 

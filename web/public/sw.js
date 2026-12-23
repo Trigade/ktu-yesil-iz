@@ -1,6 +1,6 @@
 // Service worker: uygulama kabuğu çevrimdışı da açılsın. API ve harita karoları hiç önbelleğe alınmaz
 // (puan, kutu ve oturum verisi her zaman sunucudan gelsin). Sürümü değiştirince eski önbellek silinir.
-const SURUM = 'yesiliz-v2'
+const SURUM = 'yesiliz-v3'
 const KABUK = ['/', '/manifest.webmanifest', '/logo.png', '/logo.svg', '/icon-192.png']
 
 self.addEventListener('install', (e) => {

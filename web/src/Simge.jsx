@@ -11,6 +11,9 @@ const yollar = {
   su: 'M12 2S5 10 5 15a7 7 0 0 0 14 0c0-5-7-13-7-13Z',
   dunya: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2q-8 10 0 20 8-10 0-20',
   ara: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6',
+  agac: 'M12 22v-6M12 2 6 10h3l-4 6h14l-4-6h3Z',
+  araba: 'M3 16v-4l2-5h14l2 5v4ZM6 16v2m12-2v2M3 12h18',
+  okul: 'M3 21h18M5 21V9l7-5 7 5v12M10 21v-5h4v5',
 }
 
 export default function Simge({ ad }) {

@@ -52,20 +52,22 @@ export default function Eko({ kullanici }) {
               <h3>Bu ne demek?</h3>
               <ul className="esdeger">
                 <li>
-                  🚿 <strong>{sayi(eko.ben.su / ESDEGER.dusL)}</strong> duşluk su
+                  <Simge ad="su" /> <strong>{sayi(eko.ben.su / ESDEGER.dusL)}</strong> duşluk su
                 </li>
                 <li>
-                  🌳 <strong>{sayi(eko.ben.co2 / ESDEGER.agacGunKg)}</strong> ağacın 1 günlük CO₂ emilimi
+                  <Simge ad="agac" /> <strong>{sayi(eko.ben.co2 / ESDEGER.agacGunKg)}</strong> ağacın 1 günlük CO₂ emilimi
                 </li>
                 <li>
-                  🚗 <strong>{sayi(eko.ben.co2 / ESDEGER.arabaKmKg)}</strong> km araba yolculuğu kadar CO₂
+                  <Simge ad="araba" /> <strong>{sayi(eko.ben.co2 / ESDEGER.arabaKmKg)}</strong> km araba yolculuğu kadar CO₂
                 </li>
               </ul>
             </>
           ) : (
             <p className="kaynak">Kendi katkını görmek için giriş yap.</p>
           )}
-          <h3>🏫 Tüm kampüsün katkısı</h3>
+          <h3>
+            <Simge ad="okul" /> Tüm kampüsün katkısı
+          </h3>
           <Kartlar t={eko.kampus} />
         </>
       )}
