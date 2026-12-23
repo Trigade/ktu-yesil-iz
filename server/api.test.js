@@ -17,7 +17,7 @@ process.env.GOREVLILER = 'gorevli@ktu.edu.tr'
 delete process.env.SMTP_HOST
 
 const { app } = await import('./app.js')
-const { db, tablolariKur, rehberYukle, rehberTurleriV2, gercekKutularYukle } = await import('./db.js')
+const { db, tablolariKur, rehberYukle, rehberTurleriV2, rehberHepsiDogrulandi, gercekKutularYukle } = await import('./db.js')
 const { gidenler } = await import('./eposta.js')
 
 let sunucu, adres
@@ -166,6 +166,7 @@ test('API kuralları', async (t) => {
     await db.query('DELETE FROM kutular')
     // canlıdaki eski kurulum: eski türdeki rehber kayıtları bir kez güncellenir
     await db.query("DELETE FROM kurulum WHERE anahtar = 'rehber_turler_v2'")
+    await db.query('UPDATE rehber SET dogrulandi = 0')
     await db.query("UPDATE rehber SET kutu = 'ozel' WHERE kutu IN ('ilac', 'atik_yag', 'tekstil')")
     await db.query("UPDATE rehber SET kutu = 'genel' WHERE kutu = 'organik'")
     await db.query("UPDATE rehber SET dogrulandi = 1 WHERE ad = 'Kızartma yağı'")
@@ -193,7 +194,11 @@ test('API kuralları', async (t) => {
 
     const hazir = (await istek('/api/rehber')).o
     assert.ok(hazir.length >= 1000, 'hazır rehber boş veritabanına yüklenir')
-    assert.ok(hazir.every((r) => !r.dogrulandi), 'hazır kayıtlar doğrulanmamış gelir')
+    // tek seferlik toplu doğrulama: canlıdaki mevcut kayıtların hepsi doğrulanmış olur
+    await db.query("DELETE FROM kurulum WHERE anahtar = 'rehber_dogrulandi'")
+    assert.equal(await rehberHepsiDogrulandi(), hazir.length)
+    assert.equal(await rehberHepsiDogrulandi(), 0)
+    assert.ok((await istek('/api/rehber')).o.every((r) => r.dogrulandi))
     assert.equal(await rehberYukle(), 0, 'dolu rehbere tekrar yüklenmez')
     await db.query('DELETE FROM rehber')
     for (const ad of ['Pil', 'Cam şişe', 'Termal fiş'])

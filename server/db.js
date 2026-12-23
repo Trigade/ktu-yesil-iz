@@ -188,6 +188,10 @@ export const rehberTurleriV2 = () =>
     return n
   })
 
+// Proje sahibinin kararıyla (2026-12-24) o güne kadarki tüm rehber kayıtları doğrulanmış sayıldı: yarışmada sorulur
+export const rehberHepsiDogrulandi = () =>
+  birKez('rehber_dogrulandi', async () => (await db.query('UPDATE rehber SET dogrulandi = 1 WHERE dogrulandi = 0'))[0].affectedRows)
+
 export const yeniQr = () => Array.from({ length: 12 }, () => 'abcdefghijkmnpqrstuvwxyz23456789'[randomInt(32)]).join('')
 
 // Sahadan alınan gerçek kutu envanteri (server/gercek-kutular.json, kaynak: KTÜ Yeşil İz koordinat Excel'i).
@@ -216,6 +220,7 @@ export function dbHazir() {
   kurulum ??= tablolariKur()
     .then(rehberYukle)
     .then(rehberTurleriV2)
+    .then(rehberHepsiDogrulandi)
     .then(gercekKutularYukle)
     .catch((err) => {
       kurulum = null
