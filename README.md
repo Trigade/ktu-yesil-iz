@@ -83,13 +83,13 @@ Yöneticiler yalnızca `YONETICILER` ortam değişkeninden (virgülle ayrılmı�
 
 ## Arayüz
 
-Arayüz cihazın kendi yazı tipini ve çizgi simgeleri (`web/src/Simge.jsx`) kullanır; logo `web/public/logo.svg`, uygulama ikonları bu logodan üretilir. Atık türü resimleri `atiklar.jpg`, rozetler `madalyalar.jpg` (kazanılmamışlar gri ve kilitli), puan kartının zemini `karadeniz.jpg` içindedir. Haritadaki pinler kutunun cinsine göre simge taşır (`web/src/haritaSimgeleri.js`): mobil atık getirme merkezi, depozito makinesi, kâğıt, PET kumbarası, tekstil; 3 bölmeli üniteler ve diğerleri geri dönüşüm simgesiyle gösterilir. Görevli kutu eklerken konumu uydu görüntüsünde dokunarak ya da "Konumumu kullan" ile seçebilir.
+Arayüz cihazın kendi yazı tipini ve çizgi simgeleri (`web/src/Simge.jsx`) kullanır; logo `web/public/logo.png`, uygulama ikonları bu logodan üretilir. Atık türü resimleri `atiklar.jpg`, rozetler `madalyalar.jpg` (kazanılmamışlar gri ve kilitli), puan kartının zemini `karadeniz.jpg` içindedir. Haritadaki pinler kutunun cinsine göre simge taşır (`web/src/haritaSimgeleri.js`): mobil atık getirme merkezi, depozito makinesi, kâğıt, PET kumbarası, tekstil; 3 bölmeli üniteler ve diğerleri geri dönüşüm simgesiyle gösterilir. Görevli kutu eklerken konumu uydu görüntüsünde dokunarak ya da "Konumumu kullan" ile seçebilir.
 
 **Eko Sayaç:** Kullanıcı QR okuturken isteğe bağlı olarak ne attığını seçer (en çok 10 adet); kayıt yalnızca konumu doğrulanan okutmada tutulur ve puanı değiştirmez, böylece sayıyı şişirmenin bir getirisi yoktur. Su ve CO₂ katsayıları `web/src/lib.js` → `ATIKLAR` içindedir; sunum ekibinin değerleridir, biyoloji ekibi kaynaklarla doğrulamalıdır.
 
 ## Uygulama olarak yükleme (PWA)
 
-Site telefona uygulama gibi kurulabilir: Android/Chrome'da "Ana ekrana ekle" ya da "Uygulamayı yükle", iPhone/Safari'de Paylaş → "Ana Ekrana Ekle". `web/public/manifest.webmanifest` adı, renkleri ve ikonları (logo.svg'den üretilen `icon-192`, `icon-512`, `icon-maskable-512`, `apple-touch-icon`) tanımlar. `web/public/sw.js` uygulama kabuğunu önbelleğe alır; internet yokken uygulama açılır ama kutu, puan ve giriş gibi veriler gelmez. API istekleri ve harita karoları hiç önbelleğe alınmaz. `sw.js` değişince `SURUM` artırılırsa eski önbellek silinir. Service worker yalnızca derlenmiş sürümde (`npm start`) ve HTTPS ya da localhost'ta çalışır.
+Site telefona uygulama gibi kurulabilir: Android/Chrome'da "Ana ekrana ekle" ya da "Uygulamayı yükle", iPhone/Safari'de Paylaş → "Ana Ekrana Ekle". `web/public/manifest.webmanifest` adı, renkleri ve ikonları (logo.jpeg'den üretilen `icon-192`, `icon-512`, `icon-maskable-512`, `apple-touch-icon`) tanımlar. `web/public/sw.js` uygulama kabuğunu önbelleğe alır; internet yokken uygulama açılır ama kutu, puan ve giriş gibi veriler gelmez. API istekleri ve harita karoları hiç önbelleğe alınmaz. `sw.js` değişince `SURUM` artırılırsa eski önbellek silinir. Service worker yalnızca derlenmiş sürümde (`npm start`) ve HTTPS ya da localhost'ta çalışır.
 
 ## Puanlar
 

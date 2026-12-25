@@ -41,7 +41,7 @@ export default function Etiketler({ kapat }) {
             <img src={k.resim} alt={`${k.ad} QR kodu`} />
             <figcaption>
               <strong>
-                <img src="/logo.svg" alt="" className="logo" />
+                <img src="/logo.png?v=4" alt="" className="logo" />
                 KTÜ Yeşil İz
               </strong>
               <span>{k.ad}</span>

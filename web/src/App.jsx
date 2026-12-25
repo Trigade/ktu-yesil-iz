@@ -189,7 +189,7 @@ export default function App() {
   return (
     <div className="app">
       <header>
-        <img className="logo" src="/logo.svg" width="34" height="34" alt="" />
+        <img className="logo" src="/logo.png?v=4" width="34" height="34" alt="" />
         <div className="baslik">
           <h1>KTÜ Yeşil İz</h1>
         </div>
