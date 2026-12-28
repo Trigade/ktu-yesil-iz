@@ -89,6 +89,8 @@ Arayüz cihazın kendi yazı tipini ve çizgi simgeleri (`web/src/Simge.jsx`) ku
 
 **QR okutma:** Öğrenci kutu etiketini telefonun kamera uygulamasıyla ya da haritadaki "QR okut" düğmesiyle okutur. Uygulama içi tarayıcı (`web/src/Tarayici.jsx`) arka kamerayı açar ve görüntüyü jsQR ile çözer (iPhone dahil; kamera yalnızca HTTPS'te açılır). Çözücü yalnızca tarayıcı açılınca indirilir.
 
+**Fotoğrafla sorma:** Atık Rehberi'nin üstündeki düğmeyle giriş yapmış kullanıcı atığın fotoğrafını çeker; sunucu (`server/gorsel.js`) Claude API'ye (`claude-opus-5-6`) sorup kutuyu, atığın adını ve kısa gerekçeyi döndürür. `ANTHROPIC_API_KEY` ortam değişkeni yoksa özellik kapalıdır ve düğme görünmez. Sınır kişi başı günde 10 (`SINIR.gorselGunluk`), site geneli `GORSEL_GUNLUK` (varsayılan 100). Fotoğraf bizde saklanmaz; Anthropic bu modelde istekleri 30 gün saklar, aydınlatma metninde belirtildi. Modele verilen ayrıştırma kuralları rehberle aynı tutulmalıdır.
+
 **Giriş:** Giriş penceresi önce "Öğrenci girişi" ve "Personel girişi" sorar. Hesap sistemi ve yetkiler aynıdır; personel ekranı yalnızca KTÜ personel e-postasını örnek gösterir. Yetkiyi yine roller belirler.
 
 ## Uygulama olarak yükleme (PWA)
@@ -132,7 +134,7 @@ Hostinger'ın "Business/Unlimited" paketi Node.js Web App destekliyor (5 uygulam
    - Build komutu: `npm run build`
    - Giriş dosyası (entry file): `server/index.js`
    - Node sürümü: 22 veya 24
-6. **Ortam değişkenleri** (Node.js paneli → Environment Variables): `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`, `YONETICILER` (canlıda hâlâ `GOREVLILER` adıyla duruyorsa değiştirmek gerekmez). `PORT` değişkenini Hostinger kendisi verir.
+6. **Ortam değişkenleri** (Node.js paneli → Environment Variables): `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`, `ANTHROPIC_API_KEY` (isteğe bağlı, fotoğrafla sorma), `YONETICILER` (canlıda hâlâ `GOREVLILER` adıyla duruyorsa değiştirmek gerekmez). `PORT` değişkenini Hostinger kendisi verir.
 7. **Deploy** edin. Görevli e-postasıyla giriş yapın, gerçek kutuları girin, sonra etiketleri yazdırın.
 
 Bu paketin bilinen kısıtları ve uygulamanın bunlara göre yaptıkları:

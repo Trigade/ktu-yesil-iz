@@ -43,6 +43,13 @@ const TABLOLAR = [
     gun DATE PRIMARY KEY,
     n INT NOT NULL DEFAULT 0
   )`,
+  // Fotoğrafla atık tanıma sayacı (API maliyetini sınırlar); kullanici_id 0 site toplamıdır
+  `CREATE TABLE IF NOT EXISTS gorsel_sayaci (
+    gun DATE NOT NULL,
+    kullanici_id INT NOT NULL,
+    n INT NOT NULL DEFAULT 0,
+    PRIMARY KEY (gun, kullanici_id)
+  )`,
   // Hazır verinin bir kez yüklendiğini hatırlar: silinen hazır kayıtlar geri gelmesin
   `CREATE TABLE IF NOT EXISTS kurulum (
     anahtar VARCHAR(40) PRIMARY KEY,

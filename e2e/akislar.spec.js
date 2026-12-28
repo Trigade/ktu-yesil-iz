@@ -161,3 +161,47 @@ test('telefon ekranında sayfa yana taşmaz', async ({ page }) => {
     expect(tasma, sekme).toBeLessThanOrEqual(0)
   }
 })
+
+test('geniş ekranda sayfa bölümleri aynı hizada ortalanır', async ({ page, request }) => {
+  await oturumla(page, await hesap(request, 'hiza@ogr.ktu.edu.tr'))
+  await page.setViewportSize({ width: 1600, height: 900 })
+  await page.goto('/')
+  for (const [sekme, beklenen] of [['Atık Rehberi', '.kutu-kartlari'], ['Eko Sayaç', '.esdeger'], ['Hesabım', '.rozetler']]) {
+    await page.locator('.alt-sekmeler').getByRole('button', { name: sekme }).click()
+    await expect(page.locator(beklenen)).toBeVisible()
+    const kayan = await page.locator('.sayfa').evaluate((s) => {
+      const orta = s.getBoundingClientRect().left + s.clientWidth / 2
+      return [...s.children].filter((e) => {
+        const r = e.getBoundingClientRect()
+        return r.width && Math.abs(r.left + r.width / 2 - orta) > 2
+      }).map((e) => e.className || e.tagName)
+    })
+    expect(kayan, sekme).toEqual([])
+  }
+})
+
+test('atığın fotoğrafı gönderilince kutusu gösterilir', async ({ page, request }) => {
+  let govde
+  // model yanıtı sabit: sunucu tarafı server/api.test.js'te denenir
+  await page.route('**/api/gorsel', (r) => {
+    if (r.request().method() === 'GET') return r.fulfill({ json: { acik: true } })
+    govde = r.request().postDataBuffer()
+    return r.fulfill({ json: { ad: 'PET su şişesi', tur: 'plastik', neden: 'İçini boşaltıp ezin, kapağıyla birlikte atın.' } })
+  })
+  await page.goto('/')
+  await page.locator('.alt-sekmeler').getByRole('button', { name: 'Atık Rehberi' }).click()
+  await expect(page.getByRole('button', { name: /Fotoğrafla sormak için giriş yap/ })).toBeVisible()
+
+  await oturumla(page, await hesap(request, 'foto@ogr.ktu.edu.tr'))
+  await page.reload()
+  await page.locator('.alt-sekmeler').getByRole('button', { name: 'Atık Rehberi' }).click()
+  await page.locator('.foto-tani input').setInputFiles('web/public/logo.png')
+  const sonuc = page.locator('.foto-sonuc')
+  await expect(sonuc).toContainText('PET su şişesi')
+  await expect(sonuc).toContainText('Sarı Kutu')
+  expect(govde.includes('image/jpeg'), 'küçültülüp JPEG olarak gider').toBeTruthy()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.screenshot({ path: 'test-results/foto.png' })
+  await sonuc.getByRole('button', { name: /en yakın plastik kutusunu göster/ }).click()
+  await expect(page.locator('.alt-sekmeler [aria-current=page]')).toContainText('Harita')
+})

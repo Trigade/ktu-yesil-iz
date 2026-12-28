@@ -77,11 +77,22 @@ main { position: relative; flex: 1; min-height: 0; display: flex; flex-direction
   position: absolute; inset: 0; z-index: 1050; overflow-y: auto; padding: 20px 16px 32px;
   background: var(--zemin);
 }
-.sayfa > * { max-width: 720px; margin-left: auto; margin-right: auto; }
-.sayfa > .tam, .sayfa > .birincil { margin-inline: auto; }
+/* !important: listelerin kendi "margin: 0" kuralı ortalamayı ezip geniş ekranda sola kaydırmasın */
+.sayfa > * { max-width: 720px; margin-inline: auto !important; }
+.sayfa > .link { display: block; }
 .sayfa h2 { margin: 0 auto 14px; font-size: 30px; letter-spacing: -.045em; }
 .sayfa h3 { margin: 20px auto 12px; font-size: 21px; letter-spacing: -.035em; }
 .sayfa .sonuclar { position: static; max-height: none; margin-top: 12px; box-shadow: var(--golge); }
+.foto-tani { margin-bottom: 14px; }
+.foto-tani label { position: relative; }
+.foto-tani label.bekliyor { opacity: 0.6; cursor: default; }
+/* görünmez ama klavyeyle odaklanabilir dosya girişi */
+.foto-tani input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: inherit; }
+.foto-tani label:focus-within { outline: 3px solid #2581c9; outline-offset: 2px; }
+.foto-sonuc { display: grid; grid-template-columns: 96px 1fr; gap: 4px 14px; padding: 14px; border-radius: var(--radius); background: var(--kart); box-shadow: var(--golge); }
+.foto-sonuc img { width: 96px; height: 96px; object-fit: cover; border-radius: 12px; }
+.foto-sonuc p { margin: 4px 0; }
+.foto-sonuc > :not(img, div) { grid-column: 1 / -1; }
 .arama-alani { position: relative; color: var(--soluk); }
 .arama-alani svg { position: absolute; top: 13px; left: 14px; }
 .arama {

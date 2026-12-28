@@ -4,6 +4,7 @@ import multer from 'multer'
 import { atikSecimi, ekoToplam, mesafe } from '../web/src/lib.js'
 import { db, kullaniciIslemi, yeniQr } from './db.js'
 import { girisGerekli, izinGerekli } from './giris.js'
+import { atikTani, gorselAcik } from './gorsel.js'
 import { Hata } from './hata.js'
 import { BILGI_SORULARI } from './quiz-sorulari.js'
 import { FAKULTELER, PUAN, SINIR, SORUNLAR, TURLER, VERILEBILIR, epostaKontrol, etkinRol, trAyBasi, trGunBasi, trHaftaBasi, yoneticiMi } from './kurallar.js'
@@ -81,6 +82,36 @@ api.delete('/api/ben', girisGerekli, async (req, res) => {
 const yukle = multer({
   limits: { fileSize: 5 * 1024 * 1024, files: 1 },
   fileFilter: (_req, f, cb) => cb(null, ['image/jpeg', 'image/png', 'image/webp'].includes(f.mimetype)),
+})
+
+// --- Fotoğrafla atık tanıma: fotoğraf kaydedilmez, yalnızca günlük sayaç tutulur ---
+
+api.get('/api/gorsel', (_req, res) => res.json({ acik: gorselAcik() }))
+
+// Sayaç yalnızca sınırın altındayken artar (atomik): aynı anda gelen istekler sınırı aşamaz
+async function gorselHakki(gun, kullaniciId, enFazla) {
+  await db.query('INSERT IGNORE INTO gorsel_sayaci (gun, kullanici_id) VALUES (?, ?)', [gun, kullaniciId])
+  const [r] = await db.query('UPDATE gorsel_sayaci SET n = n + 1 WHERE gun = ? AND kullanici_id = ? AND n < ?', [gun, kullaniciId, enFazla])
+  return r.affectedRows > 0
+}
+
+api.post('/api/gorsel', girisGerekli, yukle.single('foto'), async (req, res) => {
+  if (!gorselAcik()) throw new Hata(404, 'Fotoğrafla tanıma şu an kapalı.')
+  if (!req.file) throw new Hata(400, 'Fotoğraf seçin (JPEG, PNG veya WebP).')
+  // Türkiye saatiyle bugünün tarihi (trGunBasi UTC anı döndürür)
+  const gun = new Date(trGunBasi().getTime() + 3 * 3600 * 1000).toISOString().slice(0, 10)
+  await db.query('DELETE FROM gorsel_sayaci WHERE gun < ?', [gun])
+  if (!(await gorselHakki(gun, req.kullanici.id, SINIR.gorselGunluk)))
+    throw new Hata(429, `Bugünkü fotoğrafla sorma hakkınız doldu (${SINIR.gorselGunluk}). Atık Rehberi'nde adıyla arayabilirsiniz.`)
+  if (!(await gorselHakki(gun, 0, Number(process.env.GORSEL_GUNLUK || 100))))
+    throw new Hata(429, "Fotoğrafla tanıma bugünlük doldu. Atık Rehberi'nde adıyla arayabilirsiniz.")
+  const sonuc = await atikTani(req.file.buffer, req.file.mimetype)
+  if (!sonuc) {
+    // kullanıcının hakkı geri verilir; site toplamı maliyet için sayılmaya devam eder
+    await db.query('UPDATE gorsel_sayaci SET n = n - 1 WHERE gun = ? AND kullanici_id = ? AND n > 0', [gun, req.kullanici.id])
+    throw new Hata(422, 'Fotoğraf şu an tanınamadı. Biraz sonra tekrar deneyin ya da adıyla arayın.')
+  }
+  res.json(sonuc)
 })
 
 // Fotoğraflar 30 gün sonra silinir; zamanlayıcı yerine bildirim işlemlerinde çalışır (paylaşımlı hosting'de arka plan işi yok)

@@ -2,7 +2,7 @@
 import { ROLLER } from '../web/src/lib.js'
 
 export const PUAN = { qr: 5, bildirim: 10, bilgiDogru: 2 }
-export const SINIR = { qrMetre: 50, qrDogruluk: 100, qrGunluk: 3, bildirimGunluk: 10, kodGunluk: 6, kodDeneme: 5 }
+export const SINIR = { qrMetre: 50, qrDogruluk: 100, qrGunluk: 3, bildirimGunluk: 10, gorselGunluk: 10, kodGunluk: 6, kodDeneme: 5 }
 // web/src/lib.js → KUTU_TURLERI ile aynı
 export const TURLER = ['kagit', 'plastik', 'cam', 'metal', 'organik', 'pil', 'e_atik', 'atik_yag', 'tekstil', 'ilac']
 export const SORUNLAR = ['dolu', 'hasarli', 'etiket', 'istek', 'diger']

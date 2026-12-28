@@ -1,4 +1,5 @@
 // Uçtan uca API testi: ayrı bir test veritabanını sıfırdan kurar. Çalıştırma: npm run test:api (MySQL açık olmalı)
+import { createServer } from 'node:http'
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import mysql from 'mysql2/promise'
@@ -15,6 +16,16 @@ await kok.query(`CREATE DATABASE \`${TEST_DB}\` CHARACTER SET utf8mb4`)
 process.env.DB_NAME = TEST_DB
 process.env.GOREVLILER = 'gorevli@ktu.edu.tr'
 delete process.env.SMTP_HOST
+delete process.env.ANTHROPIC_API_KEY
+let modelYaniti
+const modelIstekleri = []
+const sahteModel = createServer(async (req, res) => {
+  let govde = ''
+  for await (const parca of req) govde += parca
+  modelIstekleri.push(JSON.parse(govde))
+  res.writeHead(modelYaniti.status ?? 200, { 'content-type': 'application/json' }).end(JSON.stringify(modelYaniti))
+}).listen(0)
+process.env.ANTHROPIC_BASE_URL = `http://127.0.0.1:${sahteModel.address().port}`
 
 const { app } = await import('./app.js')
 const { db, tablolariKur, rehberYukle, rehberTurleriV2, rehberHepsiDogrulandi, rehberEkYukle, gercekKutularYukle } = await import('./db.js')
@@ -29,6 +40,7 @@ before(async () => {
 })
 after(async () => {
   sunucu.close()
+  sahteModel.close()
   await db.end()
   await kok.query(`DROP DATABASE \`${TEST_DB}\``)
   await kok.end()
@@ -375,6 +387,47 @@ test('API kuralları', async (t) => {
     // yetkiyi geri alma
     assert.equal((await rolVer('yetkili@ogr.ktu.edu.tr', 'ogrenci')).s, 200)
     assert.equal((await istek('/api/bildirimler', { token: yetkili.token })).s, 403)
+  })
+
+  await t.test('fotoğrafla atık tanıma', async () => {
+    const kisi = await girisYap('foto@ogr.ktu.edu.tr')
+    const sor = (token, tip = 'image/jpeg') => {
+      const form = new FormData()
+      form.set('foto', new Blob([Buffer.from('ffd8ffe0', 'hex')], { type: tip }), 'foto.jpg')
+      return istek('/api/gorsel', { method: 'POST', form, token })
+    }
+    const yanit = (o, stop_reason = 'end_turn') => ({ type: 'message', role: 'assistant', content: [{ type: 'text', text: JSON.stringify(o) }], stop_reason, usage: {} })
+    const pet = { ad: 'PET şişe', tur: 'plastik', neden: 'Boşaltıp plastik kutusuna atın.' }
+
+    assert.deepEqual((await istek('/api/gorsel')).o, { acik: false }, 'anahtar yokken kapalı')
+    assert.equal((await sor(kisi.token)).s, 404)
+    process.env.ANTHROPIC_API_KEY = 'test-anahtari'
+    assert.deepEqual((await istek('/api/gorsel')).o, { acik: true })
+    assert.equal((await sor()).s, 401)
+    assert.equal((await sor(kisi.token, 'text/html')).s, 400, 'yalnızca resim')
+    assert.equal(modelIstekleri.length, 0, 'geçersiz istek modele gitmez')
+
+    modelYaniti = yanit(pet)
+    assert.deepEqual((await sor(kisi.token)).o, pet)
+    assert.equal(modelIstekleri[0].messages[0].content[0].source.data, Buffer.from('ffd8ffe0', 'hex').toString('base64'))
+
+    // reddedilen, uydurma türlü ve hatalı yanıtlar: ayrıntı sızmaz, kullanıcının hakkı yanmaz
+    for (const y of [yanit(pet, 'refusal'), yanit({ ...pet, tur: 'uydurma' }), { status: 401, type: 'error', error: { type: 'authentication_error', message: 'gizli ayrıntı' } }]) {
+      modelYaniti = y
+      const r = await sor(kisi.token)
+      assert.equal(r.s, 422)
+      assert.ok(!r.o.message.includes('gizli'))
+    }
+    // günlük 10 hak: eşzamanlı isteklerle de aşılmaz (biri yukarıda kullanıldı)
+    modelYaniti = yanit(pet)
+    const durumlar = (await Promise.all(Array.from({ length: 12 }, () => sor(kisi.token)))).map((r) => r.s)
+    assert.equal(durumlar.filter((s) => s === 200).length, 9)
+    assert.equal(durumlar.filter((s) => s === 429).length, 3)
+    // site toplamı: başka kullanıcı da durur
+    process.env.GORSEL_GUNLUK = '1'
+    assert.equal((await sor(gorevli.token)).s, 429)
+    delete process.env.GORSEL_GUNLUK
+    delete process.env.ANTHROPIC_API_KEY
   })
 
   await t.test('hesap silme', async () => {

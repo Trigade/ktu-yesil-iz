@@ -314,7 +314,7 @@ export default function App() {
           )}
         </div>
 
-        {sekme === 'rehber' && <Rehber rehber={rehber} kutular={kutular} bul={rehberdenBul} />}
+        {sekme === 'rehber' && <Rehber rehber={rehber} kutular={kutular} bul={rehberdenBul} kullanici={kullanici} girisAc={() => girisAc()} />}
         {sekme === 'eko' && <Eko kullanici={kullanici} />}
         {sekme === 'hesap' && (
           <Puan
