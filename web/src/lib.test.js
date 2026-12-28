@@ -1,6 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { normalize, araRehber, mesafe, enYakin, rotaCoz, ROZETLER, KUTU_TURLERI, kutuEmoji, atikSecimi, ekoToplam, ATIKLAR, griBolmeli, qrKodu } from './lib.js'
+import { createRequire } from 'node:module'
+import { ESLEME, atikBul } from './tarama.js'
+import { REHBER_EK } from '../../server/rehber-ek.js'
+import { rehberKayitlari } from '../../server/rehber-veri.js'
 import { TURLER as SUNUCU_TURLERI } from '../../server/kurallar.js'
 
 test('normalize Türkçe karakterleri ve büyük harfi eşitler', () => {
@@ -98,4 +102,23 @@ test('QR etiketinden kutu kodu çıkarılır', () => {
   assert.equal(qrKodu('https://ornek.com/menu'), null)
   assert.equal(qrKodu('https://ktuyesiliz.com/?qr=<script>'), null)
   assert.equal(qrKodu('merhaba'), null)
+})
+
+const REHBER = [...rehberKayitlari(), ...rehberKayitlari(REHBER_EK)]
+
+test('fotoğraf eşlemesi: her ad rehberde, her sınıf modelde var ve tek yere bağlı', () => {
+  const { IMAGENET_CLASSES } = createRequire(import.meta.url)('@tensorflow-models/mobilenet/dist/imagenet_classes.js')
+  const siniflar = new Set(Object.values(IMAGENET_CLASSES).map((c) => c.split(', ')[0].toLowerCase()))
+  assert.deepEqual(Object.keys(ESLEME).filter((ad) => !REHBER.some((r) => r.ad === ad)), [])
+  const hepsi = Object.values(ESLEME).flat()
+  assert.deepEqual(hepsi.filter((s) => !siniflar.has(s)), [])
+  assert.equal(new Set(hepsi).size, hepsi.length)
+})
+
+test('fotoğraf tahminleri kutu bazında toplanır, zayıf tahmin sonuç vermez', () => {
+  const t = (className, probability) => ({ className, probability })
+  assert.equal(atikBul([t('beer bottle', 0.2), t('water bottle', 0.18), t('pop bottle, soda bottle', 0.17)], REHBER).ad, 'Su şişesi')
+  assert.equal(atikBul([t('water bottle', 0.1), t('tabby, tabby cat', 0.8)], REHBER), null)
+  assert.equal(atikBul([t('swimsuit', 0.9)], REHBER), null, 'kelime içinde eşleşme yok')
+  assert.equal(atikBul([t('water bottle', 0.9)], []), null, 'rehberden silinen kayıt')
 })

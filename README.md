@@ -89,7 +89,10 @@ Arayüz cihazın kendi yazı tipini ve çizgi simgeleri (`web/src/Simge.jsx`) ku
 
 **QR okutma:** Öğrenci kutu etiketini telefonun kamera uygulamasıyla ya da haritadaki "QR okut" düğmesiyle okutur. Uygulama içi tarayıcı (`web/src/Tarayici.jsx`) arka kamerayı açar ve görüntüyü jsQR ile çözer (iPhone dahil; kamera yalnızca HTTPS'te açılır). Çözücü yalnızca tarayıcı açılınca indirilir.
 
-**Fotoğrafla sorma:** Atık Rehberi'nin üstündeki düğmeyle giriş yapmış kullanıcı atığın fotoğrafını çeker; sunucu (`server/gorsel.js`) Claude API'ye (`claude-opus-5-6`) sorup kutuyu, atığın adını ve kısa gerekçeyi döndürür. `ANTHROPIC_API_KEY` ortam değişkeni yoksa özellik kapalıdır ve düğme görünmez. Sınır kişi başı günde 10 (`SINIR.gorselGunluk`), site geneli `GORSEL_GUNLUK` (varsayılan 100). Fotoğraf bizde saklanmaz; Anthropic bu modelde istekleri 30 gün saklar, aydınlatma metninde belirtildi. Modele verilen ayrıştırma kuralları rehberle aynı tutulmalıdır.
+**Fotoğrafla sorma:** Atık Rehberi'nin üstündeki düğmeyle atığın fotoğrafı çekilir, uygulama kutusunu gösterir. İki yolu vardır:
+
+- **Ücretsiz (varsayılan):** `web/src/tarama.js`, MobileNet v2 modelini (`web/public/mobilenet/`, 14 MB, Google, Apache 2.0) öğrencinin telefonunda çalıştırır; fotoğraf gönderilmez, giriş gerekmez. Yöntem sunum ekibinin tasarımından alındı. Model 1000 genel nesne tanır, atık için eğitilmemiştir; pil ve içecek kutusu gibi atıkları tanımaz. Nesneler `ESLEME` ile rehber kayıtlarına bağlanır, kutu ve açıklama rehberden gelir. Rehberde adı değişen kayıt eşleşmez.
+- **API (isteğe bağlı):** Sunucuda `ANTHROPIC_API_KEY` varsa bunun yerine Claude API'ye (`server/gorsel.js`, `claude-opus-5-6`) sorulur ve giriş gerekir. Sınır kişi başı günde 10 (`SINIR.gorselGunluk`), site geneli `GORSEL_GUNLUK` (varsayılan 100). Fotoğraf bizde saklanmaz, Anthropic 30 gün saklar. Talimattaki ayrıştırma kuralları rehberle aynı tutulmalıdır.
 
 **Giriş:** Giriş penceresi önce "Öğrenci girişi" ve "Personel girişi" sorar. Hesap sistemi ve yetkiler aynıdır; personel ekranı yalnızca KTÜ personel e-postasını örnek gösterir. Yetkiyi yine roller belirler.
 

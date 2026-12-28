@@ -205,3 +205,24 @@ test('atığın fotoğrafı gönderilince kutusu gösterilir', async ({ page, re
   await sonuc.getByRole('button', { name: /en yakın plastik kutusunu göster/ }).click()
   await expect(page.locator('.alt-sekmeler [aria-current=page]')).toContainText('Harita')
 })
+
+test('ücretsiz tanıma: model telefonda çalışır, fotoğraf sunucuya gitmez', async ({ page }) => {
+  const gonderilen = []
+  page.on('request', (r) => r.method() === 'POST' && gonderilen.push(r.url()))
+  const disari = []
+  page.on('request', (r) => /^https?:/.test(r.url()) && !/127\.0\.0\.1|openstreetmap/.test(r.url()) && disari.push(r.url()))
+  await page.goto('/')
+  await page.locator('.alt-sekmeler').getByRole('button', { name: 'Atık Rehberi' }).click()
+  // atiklar.jpg içindeki plastik şişe (4x3 ızgarada 2. resim)
+  const png = await page.evaluate(async () => {
+    const r = await createImageBitmap(await (await fetch('/atiklar.jpg')).blob())
+    const c = document.createElement('canvas')
+    c.width = c.height = r.width / 4
+    c.getContext('2d').drawImage(r, r.width / 4, 0, c.width, c.width, 0, 0, c.width, c.width)
+    return c.toDataURL('image/png').split(',')[1]
+  })
+  await page.locator('.foto-tani input').setInputFiles({ name: 'sise.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })
+  await expect(page.locator('.foto-sonuc')).toContainText('Sarı Kutu', { timeout: 25_000 })
+  expect(gonderilen).toEqual([])
+  expect(disari).toEqual([])
+})
