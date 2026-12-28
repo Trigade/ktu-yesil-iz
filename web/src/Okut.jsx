@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from './api.js'
 import { konumAl } from './konum.js'
-import { ATIKLAR, QR_ATIK_SINIRI } from './lib.js'
+import { ATIKLAR, QR_ATIK_SINIRI, atikUygun } from './lib.js'
 import Pencere from './Pencere.jsx'
 
 const sayi = (n, b = 1) => n.toLocaleString('tr-TR', { maximumFractionDigits: b })
@@ -64,7 +64,7 @@ export default function Okut({ kod, kapat }) {
     )
   }
 
-  const uygun = kutu ? ATIKLAR.filter((a) => kutu.turler.includes(a.tur)) : []
+  const uygun = kutu ? ATIKLAR.filter((a) => atikUygun(a, kutu.turler)) : []
 
   return (
     <Pencere baslik={kutu ? kutu.ad : 'Kutu QR kodu'} kapat={kapat}>
@@ -91,10 +91,12 @@ export default function Okut({ kod, kapat }) {
         </>
       )}
       <p>Puanı almak için kutunun yanında olduğunu doğrulaman gerekiyor. Konumun yalnızca bu kontrol için kullanılır, kaydedilmez.</p>
-      {durum && <p className={bekle ? 'kaynak' : 'hata'}>{durum}</p>}
-      <button className="birincil" disabled={bekle || !kutu} onClick={dogrula}>
-        {bekle ? 'Kontrol ediliyor…' : 'Konumumu doğrula ve puanı al'}
-      </button>
+      <div className="alt-sabit">
+        {durum && <p className={bekle ? 'kaynak' : 'hata'}>{durum}</p>}
+        <button className="birincil" disabled={bekle || !kutu} onClick={dogrula}>
+          {bekle ? 'Kontrol ediliyor…' : 'Konumumu doğrula ve puanı al'}
+        </button>
+      </div>
     </Pencere>
   )
 }

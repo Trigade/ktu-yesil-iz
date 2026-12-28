@@ -58,7 +58,7 @@ npm run e2e
 
 `npm test` saf kuralları test eder. `test:api` MySQL'de geçici bir `_test` veritabanı kurup giriş, yetkiler, QR, bildirim, puan, yarışma ve hesap silme kurallarını uçtan uca dener; bitince veritabanını siler.
 
-`e2e` (Playwright) arayüzü derleyip geçici bir `_e2e` veritabanıyla 3100 portunda ayrı bir sunucu açar ve gerçek tarayıcıda kullanıcı gibi dener: haritada kutular, süzme ve yürüyüş rotası; rehber araması; kayıt, çıkış, şifreyle giriş; QR okutup puan, Eko Sayaç ve rozet; bildirim ve görevli onayı; rol verme ve editörün kısıtlı paneli; haftalık yarışma; telefon ekranında yana taşma. Giriş kodları sunucu çıktısından okunur; harita karoları ve rota servisi dışarıya gitmez (sabit yanıt). Varsayılan olarak bilgisayardaki Edge kullanılır; Edge yoksa `npx playwright install chromium` ve `E2E_TARAYICI=chromium npm run e2e`. MySQL açık olmalı. Testler `e2e/akislar.spec.js` içinde.
+`e2e` (Playwright) arayüzü derleyip geçici bir `_e2e` veritabanıyla 3100 portunda ayrı bir sunucu açar ve gerçek tarayıcıda kullanıcı gibi dener: haritada kutular, süzme ve yürüyüş rotası; rehber araması; kayıt, çıkış, şifreyle giriş; QR okutup puan, Eko Sayaç ve rozet; bildirim ve görevli onayı; rol verme ve editörün kısıtlı paneli; haftalık yarışma; telefon ekranında yana taşma; uygulama içi QR tarayıcıyla kutu etiketi okutma (sahte kamera görüntüsüne basılmış gerçek bir QR kodu, `e2e/tarayici.spec.js`). Giriş kodları sunucu çıktısından okunur; harita karoları ve rota servisi dışarıya gitmez (sabit yanıt). Varsayılan olarak bilgisayardaki Edge kullanılır; Edge yoksa `npx playwright install chromium` ve `E2E_TARAYICI=chromium npm run e2e`. MySQL açık olmalı. Testler `e2e/` klasöründe.
 
 ## Görevliler
 
@@ -85,7 +85,11 @@ Yöneticiler yalnızca `YONETICILER` ortam değişkeninden (virgülle ayrılmı�
 
 Arayüz cihazın kendi yazı tipini ve çizgi simgeleri (`web/src/Simge.jsx`) kullanır; logo `web/public/logo.png`, uygulama ikonları bu logodan üretilir. Atık türü resimleri `atiklar.jpg`, rozetler `madalyalar.jpg` (kazanılmamışlar gri ve kilitli), puan kartının zemini `karadeniz.jpg` içindedir. Haritadaki pinler kutunun cinsine göre simge taşır (`web/src/haritaSimgeleri.js`): mobil atık getirme merkezi, depozito makinesi, kâğıt, PET kumbarası, tekstil; 3 bölmeli üniteler ve diğerleri geri dönüşüm simgesiyle gösterilir. Görevli kutu eklerken konumu uydu görüntüsünde dokunarak ya da "Konumumu kullan" ile seçebilir.
 
-**Eko Sayaç:** Kullanıcı QR okuturken isteğe bağlı olarak ne attığını seçer (en çok 10 adet); kayıt yalnızca konumu doğrulanan okutmada tutulur ve puanı değiştirmez, böylece sayıyı şişirmenin bir getirisi yoktur. Su ve CO₂ katsayıları `web/src/lib.js` → `ATIKLAR` içindedir; sunum ekibinin değerleridir, biyoloji ekibi kaynaklarla doğrulamalıdır.
+**Eko Sayaç:** Kullanıcı QR okuturken isteğe bağlı olarak ne attığını seçer (en çok 10 adet); kayıt yalnızca konumu doğrulanan okutmada tutulur ve puanı değiştirmez, böylece sayıyı şişirmenin bir getirisi yoktur. Su ve CO₂ katsayıları `web/src/lib.js` → `ATIKLAR` içindedir; sunum ekibinin değerleridir, biyoloji ekibi kaynaklarla doğrulamalıdır. Kâğıt mendil ve ıslak mendil geri dönüştürülemez: yalnızca gri "diğer atık" bölmesi olan 3/4 bölmeli ünitelerde listelenir, tasarrufa ve "geri dönüşüme gitti" sayısına eklenmez.
+
+**QR okutma:** Öğrenci kutu etiketini telefonun kamera uygulamasıyla ya da haritadaki "QR okut" düğmesiyle okutur. Uygulama içi tarayıcı (`web/src/Tarayici.jsx`) arka kamerayı açar ve görüntüyü jsQR ile çözer (iPhone dahil; kamera yalnızca HTTPS'te açılır). Çözücü yalnızca tarayıcı açılınca indirilir.
+
+**Giriş:** Giriş penceresi önce "Öğrenci girişi" ve "Personel girişi" sorar. Hesap sistemi ve yetkiler aynıdır; personel ekranı yalnızca KTÜ personel e-postasını örnek gösterir. Yetkiyi yine roller belirler.
 
 ## Uygulama olarak yükleme (PWA)
 

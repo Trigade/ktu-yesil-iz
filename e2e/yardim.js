@@ -1,12 +1,30 @@
 // Uçtan uca testlerin ortak yardımcıları
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { expect } from '@playwright/test'
+import QRCode from 'qrcode'
 
 export const TEST_DB = `${process.env.DB_NAME || 'yesiliz'}_e2e`
 export const LOG = 'e2e/.sunucu.log'
 export const DURUM = 'e2e/.durum.json'
 export const YONETICI = 'yonetici@ktu.edu.tr'
 export const SIFRE = 'e2e-sifre-123'
+export const KAMERA = resolve('e2e/.kamera.y4m')
+export const KAMERA_KUTU = { ad: 'Biyoloji Bölümü Üstü Camii', qr: 'e2ekamera234', lat: 40.9953, lon: 39.77085 }
+
+// QR kodunu ortalayan tek kareli gri tonlu Y4M video (Chromium'un sahte kamerası bunu döngüyle oynatır)
+export async function kameraDosyasi(yol, metin) {
+  const { size, data } = QRCode.create(metin, { errorCorrectionLevel: 'M' }).modules
+  const [g, y] = [640, 480]
+  const birim = Math.floor((y * 0.8) / (size + 8))
+  const [x0, y0] = [Math.floor((g - size * birim) / 2), Math.floor((y - size * birim) / 2)]
+  const parlak = Buffer.alloc(g * y, 235)
+  for (let r = 0; r < size; r++)
+    for (let c = 0; c < size; c++)
+      if (data[r * size + c]) for (let dy = 0; dy < birim; dy++) parlak.fill(16, (y0 + r * birim + dy) * g + x0 + c * birim, (y0 + r * birim + dy) * g + x0 + (c + 1) * birim)
+  const renk = Buffer.alloc((g / 2) * (y / 2) * 2, 128)
+  writeFileSync(yol, Buffer.concat([Buffer.from(`YUV4MPEG2 W${g} H${y} F10:1 Ip A1:1 C420jpeg\nFRAME\n`), parlak, renk]))
+}
 
 // Sunucu çıktısına yazılan son giriş kodu (SMTP yokken e-posta yerine)
 export async function sonKod(email) {

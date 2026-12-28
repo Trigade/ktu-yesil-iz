@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { normalize, araRehber, mesafe, enYakin, rotaCoz, ROZETLER, KUTU_TURLERI, kutuEmoji, atikSecimi, ekoToplam, ATIKLAR } from './lib.js'
+import { normalize, araRehber, mesafe, enYakin, rotaCoz, ROZETLER, KUTU_TURLERI, kutuEmoji, atikSecimi, ekoToplam, ATIKLAR, griBolmeli, qrKodu } from './lib.js'
 import { TURLER as SUNUCU_TURLERI } from '../../server/kurallar.js'
 
 test('normalize Türkçe karakterleri ve büyük harfi eşitler', () => {
@@ -69,7 +69,7 @@ test('Eko Sayaç: seçim kutuya uygun ve en çok 10 adet', () => {
 })
 
 test('Eko Sayaç atıkları geçerli kutu türlerinde', () => {
-  for (const a of ATIKLAR) assert.ok(KUTU_TURLERI.includes(a.tur), a.id)
+  for (const a of ATIKLAR) assert.ok(a.tur === 'genel' || KUTU_TURLERI.includes(a.tur), a.id)
   assert.equal(new Set(ATIKLAR.map((a) => a.id)).size, ATIKLAR.length)
 })
 
@@ -78,4 +78,24 @@ test('yürüyüş rotası yanıtı haritaya çevrilir', () => {
   assert.deepEqual(r.nokta, [[40.9964, 39.7675], [40.9955, 39.7708]], 'GeoJSON [boylam, enlem] → Leaflet [enlem, boylam]')
   assert.equal(r.dk, 5)
   assert.throws(() => rotaCoz({ code: 'NoRoute', routes: [] }), /Rota bulunamadı/)
+})
+
+test('mendiller yalnızca gri bölmeli ünitede, tasarrufa eklenmez', () => {
+  const uclu = ['kagit', 'plastik', 'cam', 'metal']
+  const mobil = [...uclu, 'pil', 'e_atik', 'atik_yag', 'ilac']
+  assert.ok(griBolmeli(uclu))
+  assert.ok(!griBolmeli(mobil) && !griBolmeli(['kagit']) && !griBolmeli(['plastik', 'cam', 'metal']))
+  assert.deepEqual(atikSecimi({ islak_mendil: 2, pet: 1 }, uclu), [['islak_mendil', 2], ['pet', 1]])
+  assert.equal(atikSecimi({ kagit_mendil: 1 }, ['kagit']), null, 'mavi kafeste gri bölme yok')
+  assert.equal(atikSecimi({ kagit_mendil: 1 }, mobil), null)
+  assert.deepEqual(ekoToplam([['islak_mendil', 2], ['pet', 1]]), { su: 3, co2: 0.05, adet: 1 })
+})
+
+test('QR etiketinden kutu kodu çıkarılır', () => {
+  assert.equal(qrKodu('https://ktuyesiliz.com/?qr=abcd2345efgh'), 'abcd2345efgh')
+  assert.equal(qrKodu('http://localhost:3000/?qr=abcd2345efgh&x=1'), 'abcd2345efgh', 'eski adresle basılmış etiket de okunur')
+  assert.equal(qrKodu(' abcd2345efgh '), 'abcd2345efgh')
+  assert.equal(qrKodu('https://ornek.com/menu'), null)
+  assert.equal(qrKodu('https://ktuyesiliz.com/?qr=<script>'), null)
+  assert.equal(qrKodu('merhaba'), null)
 })

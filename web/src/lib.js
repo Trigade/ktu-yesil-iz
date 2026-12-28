@@ -32,12 +32,20 @@ export const KATMANLAR = {
 export const KUTU_TURLERI = Object.keys(TURLER).filter((t) => t !== 'genel' && t !== 'ozel')
 
 // Haritadaki pin emojisi: tek türlü kutuda o türün emojisi, karma kutularda kutunun cinsine göre
+// 3/4 bölmeli sıfır atık ünitesi: kâğıt, plastik, metal bölmelerinin yanında gri "diğer atık" bölmesi de var
+// (mobil atık merkezleri de bu türleri alır ama gri bölmesi yok)
+export const griBolmeli = (turler) =>
+  ['kagit', 'plastik', 'metal'].every((t) => turler.includes(t)) && !['pil', 'atik_yag', 'ilac'].some((t) => turler.includes(t))
+
+// Atık bu kutuya atılabilir mi: genel atık yalnızca gri bölmeye
+export const atikUygun = (atik, turler) => (atik.tur === 'genel' ? griBolmeli(turler) : turler.includes(atik.tur))
+
 export function kutuEmoji(turler) {
   const s = new Set(turler)
   if (s.size === 1) return TURLER[turler[0]]?.emoji || '♻️'
   if (s.has('pil') || s.has('atik_yag') || s.has('ilac')) return '🚛' // mobil atık getirme merkezi
   if (!s.has('kagit') && s.has('plastik') && s.has('metal')) return '🥤' // depozito makinesi
-  if (s.has('kagit') && s.has('plastik') && s.has('metal')) return '🚮' // sıfır atık ünitesi (3/4 bölmeli)
+  if (griBolmeli(turler)) return '🚮' // sıfır atık ünitesi (3/4 bölmeli)
   return '♻️'
 }
 
@@ -109,6 +117,18 @@ export async function yuruyusRotasi(bas, hedef) {
   return rotaCoz(await y.json())
 }
 
+// Kutu etiketindeki QR "<site>/?qr=<kod>" bağlantısıdır; çıplak 12 karakterlik kod da kabul edilir. Kodu sunucu doğrular.
+export function qrKodu(metin) {
+  const m = String(metin).trim()
+  if (/^[a-z0-9]{12}$/.test(m)) return m
+  try {
+    const kod = new URL(m).searchParams.get('qr')
+    return kod && /^[a-z0-9]{12}$/.test(kod) ? kod : null
+  } catch {
+    return null
+  }
+}
+
 export const yolTarifi = ({ lat, lon }) =>
   `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}&travelmode=walking`
 
@@ -148,6 +168,7 @@ export const ATIKLAR = [
   { id: 'plastik_kap', ad: 'Plastik kap / yoğurt kabı', emoji: '🥛', tur: 'plastik', su: 1.5, co2: 0.04 },
   { id: 'poset', ad: 'Poşet / streç film (temiz)', emoji: '🛍️', tur: 'plastik', su: 0.5, co2: 0.02 },
   { id: 'deterjan', ad: 'Deterjan / şampuan şişesi', emoji: '🧼', tur: 'plastik', su: 2, co2: 0.06 },
+  { id: 'gida_ambalaji', ad: 'Gıda ambalajı (plastik paket, tepsi)', emoji: '🥡', tur: 'plastik', su: 1, co2: 0.03 },
   { id: 'kagit', ad: 'Kâğıt (10 yaprak)', emoji: '📄', tur: 'kagit', su: 1.3, co2: 0.05 },
   { id: 'gazete', ad: 'Gazete / dergi / broşür', emoji: '📰', tur: 'kagit', su: 3, co2: 0.1 },
   { id: 'karton', ad: 'Karton kutu', emoji: '📦', tur: 'kagit', su: 6, co2: 0.2 },
@@ -168,6 +189,9 @@ export const ATIKLAR = [
   { id: 'atik_yag', ad: 'Kızartma yağı (1 litre)', emoji: '🛢️', tur: 'atik_yag', su: 1000, co2: 2 },
   { id: 'kiyafet', ad: 'Kıyafet / ayakkabı', emoji: '👕', tur: 'tekstil', su: 500, co2: 2 },
   { id: 'ilac', ad: 'Süresi geçmiş ilaç', emoji: '💊', tur: 'ilac', su: 50, co2: 0 },
+  // geri dönüştürülemez: gri bölmeye atılır, tasarrufa ve "geri dönüşüme gitti" sayısına eklenmez
+  { id: 'kagit_mendil', ad: 'Kâğıt mendil / peçete', emoji: '🧻', tur: 'genel', su: 0, co2: 0 },
+  { id: 'islak_mendil', ad: 'Islak mendil', emoji: '🫧', tur: 'genel', su: 0, co2: 0 },
 ]
 // 1 duş ≈ 60 L su; 1 ağaç ≈ 0,06 kg CO₂/gün emer; ortalama araba ≈ 0,12 kg CO₂/km
 export const ESDEGER = { dusL: 60, agacGunKg: 0.06, arabaKmKg: 0.12 }
@@ -181,7 +205,7 @@ export function atikSecimi(secim, kutuTurleri) {
   let toplam = 0
   for (const [id, n] of satirlar) {
     const a = ATIKLAR.find((x) => x.id === id)
-    if (!a || !kutuTurleri.includes(a.tur) || !Number.isInteger(n) || n < 1) return null
+    if (!a || !atikUygun(a, kutuTurleri) || !Number.isInteger(n) || n < 1) return null
     toplam += n
   }
   return toplam <= QR_ATIK_SINIRI ? satirlar : null
@@ -192,7 +216,7 @@ export function ekoToplam(satirlar) {
   const t = { su: 0, co2: 0, adet: 0 }
   for (const [id, n] of satirlar) {
     const a = ATIKLAR.find((x) => x.id === id)
-    if (!a) continue
+    if (!a || a.tur === 'genel') continue
     t.su += a.su * n
     t.co2 += a.co2 * n
     t.adet += n

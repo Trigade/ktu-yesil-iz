@@ -41,6 +41,7 @@ test('kayıt, çıkış ve şifreyle yeniden giriş', async ({ page }) => {
   const email = 'kayit@ogr.ktu.edu.tr'
   await page.goto('/')
   await page.getByRole('button', { name: 'Giriş', exact: true }).click()
+  await page.getByRole('button', { name: 'Öğrenci girişi' }).click()
   await page.getByRole('button', { name: /Kayıt olun/ }).click()
   await page.getByLabel('E-posta adresiniz').fill(email)
   await page.getByLabel('Aydınlatma metnini okudum, kabul ediyorum').check()
@@ -54,6 +55,7 @@ test('kayıt, çıkış ve şifreyle yeniden giriş', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Çıkış' }).click()
   await page.getByRole('button', { name: 'Giriş', exact: true }).click()
+  await page.getByRole('button', { name: 'Öğrenci girişi' }).click()
   await page.getByLabel('E-posta adresiniz').fill(email)
   await page.getByLabel('Şifre', { exact: true }).fill('yanlis-sifre-1')
   await page.getByRole('button', { name: 'Giriş yap' }).click()

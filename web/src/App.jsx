@@ -1,6 +1,6 @@
 import { donusumYolu, pinYollari } from './haritaSimgeleri.js'
 import Simge from './Simge.jsx'
-import { useEffect, useMemo, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
 import { MapContainer, TileLayer, CircleMarker, Marker, Polyline, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -19,6 +19,9 @@ import Yonetim from './Yonetim.jsx'
 import Rehber, { TurEtiketi } from './Rehber.jsx'
 import Eko from './Eko.jsx'
 import './App.css'
+
+// QR çözücü (jsQR) yalnızca tarayıcı açılınca indirilsin
+const Tarayici = lazy(() => import('./Tarayici.jsx'))
 
 const SEKMELER = [
   ['harita', 'Harita'],
@@ -96,7 +99,9 @@ export default function App() {
   const [kullanici, setKullanici] = useState(null)
   // kayıtlı oturum varsa sunucudan doğrulanana kadar QR akışı beklesin (yoksa giriş ekranı yanıp söner)
   const [oturumHazir, setOturumHazir] = useState(!girisVar())
-  const [pencere, setPencere] = useState(QR_KOD ? 'okut' : null) // giris | bildirim | gorevli | okut | quiz | etiket | kutular | rehber | roller
+  const [pencere, setPencere] = useState(QR_KOD ? 'okut' : null) // giris | bildirim | gorevli | okut | tara | quiz | etiket | kutular | rehber | roller
+  const [qrKod, setQrKod] = useState(QR_KOD) // etiket bağlantısıyla ya da uygulama içi tarayıcıyla gelir
+  const qrBulundu = useCallback((kod) => (setQrKod(kod), setPencere('okut')), [])
   const [giristenSonra, setGiristenSonra] = useState(null)
   const [veriSurumu, setVeriSurumu] = useState(0)
 
@@ -298,9 +303,14 @@ export default function App() {
               </div>
             </section>
           ) : (
-            <button className="birincil yuzen" onClick={() => enYakiniBul(filtre)}>
-              <Simge ad="yon" /> En yakın {filtre ? TURLER[filtre].ad.toLocaleLowerCase('tr') + ' ' : ''}kutuyu bul
-            </button>
+            <div className="yuzen">
+              <button className="birincil" onClick={() => setPencere('tara')}>
+                <Simge ad="qr" /> QR okut
+              </button>
+              <button className="birincil" onClick={() => enYakiniBul(filtre)}>
+                <Simge ad="yon" /> En yakın {filtre ? TURLER[filtre].ad.toLocaleLowerCase('tr') + ' ' : ''}kutuyu bul
+              </button>
+            </div>
           )}
         </div>
 
@@ -346,10 +356,15 @@ export default function App() {
         oturumHazir &&
         // oturum yoksa (veya açılışta süresi dolmuş çıktıysa) önce giriş
         (kullanici ? (
-          <Okut kod={QR_KOD} kapat={() => setPencere(null)} />
+          <Okut kod={qrKod} kapat={() => setPencere(null)} />
         ) : (
           <Giris kapat={() => setPencere(null)} tamam={(k) => girisTamam(k, 'okut')} />
         ))}
+      {pencere === 'tara' && (
+        <Suspense fallback={null}>
+          <Tarayici kapat={() => setPencere(null)} bulundu={qrBulundu} />
+        </Suspense>
+      )}
       {pencere === 'quiz' && <Quiz kapat={() => setPencere(null)} />}
       {pencere === 'etiket' && <Etiketler kapat={() => setPencere('gorevli')} />}
       {pencere === 'roller' && <Roller kapat={() => setPencere('gorevli')} />}

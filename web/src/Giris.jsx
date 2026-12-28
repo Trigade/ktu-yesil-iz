@@ -5,8 +5,10 @@ import Pencere from './Pencere.jsx'
 // TASLAK: üniversitenin KVKK/hukuk birimi onaylamadan yayına alınmamalı.
 const AYDINLATMA = `KTÜ Yeşil İz uygulaması, kutu bildirimi ve puan sistemi için yalnızca e-posta adresinizi, gönderdiğiniz bildirimleri (kutu, sorun türü, açıklama, isteğe bağlı fotoğraf) ve onay tarihinizi işler. Şifreniz geri çevrilemez biçimde (özet olarak) saklanır. Kazandığınız puanlar kaynağı ve tarihiyle kaydedilir. QR okuttuğunuzda isteğe bağlı olarak seçtiğiniz atık türleri ve adetleri Eko Sayaç için kaydedilir. Fakültenizi seçerseniz fakülte ligi için fakülteniz de işlenir; ligde yalnızca fakülte toplamları gösterilir. "En yakın kutu" için konumunuz sunucuya gönderilmez. "Yürüyüş rotası" istediğinizde rotanın hesaplanması için konumunuz ve kutunun konumu OpenStreetMap Almanya (FOSSGIS e.V.) yönlendirme servisine gönderilir; bu bilgi bizim sunucumuza kaydedilmez. Kutu QR kodu okuttuğunuzda konumunuz yalnızca kutuya yakınlığınızı o an doğrulamak için sunucuya gönderilir ve kaydedilmez. Bildirim fotoğrafları 30 gün sonra otomatik silinir. Verileriniz yalnızca kampüs atık yönetimi amacıyla kullanılır, üçüncü kişilerle paylaşılmaz ve barındırma hizmeti sağlayıcısının (Hostinger, [SUNUCU ÜLKESİ]) sunucularında saklanır. Hesabınızı ve tüm verilerinizi "Puanlar" ekranından istediğiniz zaman silebilirsiniz.`
 
+// Önce öğrenci/personel seçilir (hesap sistemi aynı, yalnızca yönlendirme farklı).
 // Aşamalar: giris (e-posta + şifre) → kayıt/unuttum: eposta → kod → sifre
 export default function Giris({ kapat, tamam }) {
+  const [kim, setKim] = useState(null) // ogrenci | personel
   const [asama, setAsama] = useState('giris')
   const [yeni, setYeni] = useState(true) // kayıt mı, şifre yenileme mi
   const [eposta, setEposta] = useState('')
@@ -77,7 +79,7 @@ export default function Giris({ kapat, tamam }) {
         autoComplete="username"
         value={eposta}
         onChange={(e) => setEposta(e.target.value)}
-        placeholder="ornek@ogr.ktu.edu.tr"
+        placeholder={kim === 'personel' ? 'ornek@ktu.edu.tr' : 'ornek@ogr.ktu.edu.tr'}
       />
     </label>
   )
@@ -100,6 +102,9 @@ export default function Giris({ kapat, tamam }) {
         </button>
         <button type="button" className="link" onClick={() => (setYeni(false), git('eposta'))}>
           Şifremi unuttum
+        </button>
+        <button type="button" className="link" onClick={() => (setHata(''), setKim(null))}>
+          {kim === 'personel' ? 'Öğrenci misiniz? Öğrenci girişi' : 'Personel misiniz? Personel girişi'}
         </button>
       </form>
     ),
@@ -201,8 +206,23 @@ export default function Giris({ kapat, tamam }) {
     ),
   }
 
+  if (!kim)
+    return (
+      <Pencere baslik="Giriş yap" kapat={kapat}>
+        <p className="kaynak">Hesabınız yoksa seçtiğiniz girişte "Kayıt olun" ile oluşturabilirsiniz.</p>
+        <button className="birincil" onClick={() => setKim('ogrenci')}>
+          Öğrenci girişi
+        </button>
+        <button className="ikincil tam" onClick={() => setKim('personel')}>
+          Personel girişi
+        </button>
+        <p className="kaynak">Personel girişi akademik ve idari personel, kutu görevlileri ve yöneticiler içindir.</p>
+      </Pencere>
+    )
+
+  const tur = kim === 'personel' ? 'Personel' : 'Öğrenci'
   return (
-    <Pencere baslik={asama === 'giris' ? 'Giriş yap' : yeni ? 'Kayıt ol' : 'Şifremi unuttum'} kapat={kapat}>
+    <Pencere baslik={asama === 'giris' ? `${tur} girişi` : yeni ? `${tur} kaydı` : 'Şifremi unuttum'} kapat={kapat}>
       {ekran[asama]}
     </Pencere>
   )
