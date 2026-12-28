@@ -1,25 +1,21 @@
-/* Palet logodan: gece laciverti, orman yeşili, parlayan turkuaz, yaprak yeşili, su mavisi.
+/* Palet logodan ve sade: düz zemin, lacivert yazı, tek vurgu rengi yeşil; renk geçişi yok.
    Bileşenlerde renk yazılmaz, buradaki değişkenler kullanılır; gece modu yalnızca bunları değiştirir. */
 :root {
-  --lacivert: #062a49;
-  --logo-gecis: linear-gradient(105deg, #062a49, #0a4a52 52%, #1f6335);
-  --secili: var(--logo-gecis);
-  --yaprak: #8fd14f;
   --yesil: #00775d;
   --yesil-koyu: #005b49;
   --yesil-yazi: #00604c;
-  --yesil-zemin: #cbe8dc;
-  --zemin: linear-gradient(165deg, #cfe2ec, #d3e9e0 45%, #d8ebcf);
-  --kart: #fbfefd;
-  --girdi: #e8f1f0;
+  --yesil-zemin: #cfe5dc;
+  --zemin: #e4eeea;
+  --kart: #ffffff;
+  --girdi: #edf3f1;
   --yazi: #0f2430;
   --baslik: #062a49;
   --soluk: #48606b;
-  --cizgi: #bfd5d5;
+  --cizgi: #cddbd7;
   --odak: #1a6fb5;
   --hata: #b3261e;
   --uyari: #875000;
-  --golge: 0 3px 14px #0a34491c, 0 1px 3px #0a344914;
+  --golge: 0 1px 3px #0a344914;
   --radius: 20px;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   color: var(--yazi);
@@ -29,15 +25,13 @@
 /* yalnızca ekranda: gece modunda yazdırılan QR etiketleri yine siyah-beyaz çıksın */
 @media screen {
   :root[data-tema='koyu'] {
-    --logo-gecis: linear-gradient(105deg, #041c31, #07353c 52%, #154626);
-    --secili: linear-gradient(105deg, #11607c, #0d7a68 52%, #2f7d43);
     --yesil: #0a7f64;
     --yesil-koyu: #0c6b56;
     --yesil-yazi: #74dcbb;
-    --yesil-zemin: #143b3d;
-    --zemin: linear-gradient(165deg, #06182a, #08222a 50%, #0b2a1f);
-    --kart: #102d37;
-    --girdi: #1b3f4a;
+    --yesil-zemin: #1a4544;
+    --zemin: #0c1f28;
+    --kart: #15303b;
+    --girdi: #1f3f4b;
     --yazi: #e7f3f0;
     --baslik: #e7f3f0;
     --soluk: #a5bfc0;
@@ -45,7 +39,7 @@
     --odak: #6fc0f5;
     --hata: #ffa39a;
     --uyari: #f3c677;
-    --golge: 0 3px 14px #0006;
+    --golge: none;
     color-scheme: dark;
   }
   /* harita karoları ters çevrilir, renk tonu korunur; pinler ve rota etkilenmez */
@@ -60,7 +54,7 @@
   [data-tema='koyu'] .nokta { box-shadow: 0 0 0 1.5px #ffffff59; }
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--zemin) fixed; }
+body { margin: 0; background: var(--zemin); }
 button, input, select, textarea { font-family: inherit; }
 button, a { touch-action: manipulation; }
 :focus-visible { outline: 3px solid var(--odak); outline-offset: 2px; }
@@ -68,17 +62,16 @@ button, a { touch-action: manipulation; }
 .app { display: flex; flex-direction: column; height: 100dvh; }
 header {
   display: flex; align-items: center; gap: 9px; padding: 10px 4vw;
-  background: var(--logo-gecis); color: white;
+  color: var(--baslik);
 }
-header .logo { width: 38px; height: auto; border-radius: 10px; box-shadow: 0 0 0 1px #ffffff2e; }
+header .logo { width: 36px; height: auto; }
 .baslik h1 { margin: 0; font-size: clamp(17px,5vw,23px); letter-spacing: -.045em; }
 .hesap { display: flex; gap: 5px; margin-left: auto; }
 .hesap button {
-  padding: 10px 14px; border: 0; border-radius: 24px; background: #ffffff26;
-  color: white; font-size: 14px; font-weight: 650; cursor: pointer;
+  padding: 10px 14px; border: 0; border-radius: 24px; background: var(--yesil-zemin);
+  color: var(--yesil-yazi); font-size: 14px; font-weight: 650; cursor: pointer;
 }
-.hesap button:hover { background: #ffffff40; }
-.hesap button:focus-visible { outline-color: var(--yaprak); }
+.hesap button:hover { filter: brightness(.95); }
 .hesap .tema { padding-inline: 11px; }
 main { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .filtreler {
@@ -89,7 +82,7 @@ main { position: relative; flex: 1; min-height: 0; display: flex; flex-direction
   flex: none; padding: 9px 14px; border-radius: 999px; font-size: 14px; font-weight: 600;
   cursor: pointer; border: 1px solid var(--cizgi); background: var(--kart); color: var(--yazi);
 }
-.filtreler button[aria-pressed='true'] { background: var(--secili); border-color: transparent; color: white; }
+.filtreler button[aria-pressed='true'] { background: var(--yesil); border-color: transparent; color: white; }
 .nokta { display: inline-block; width: .77em; height: .77em; border-radius: 50%; background: var(--renk); margin-right: 2px; }
 .harita-alani { position: relative; flex: 1; min-height: 0; }
 .sokak .leaflet-tile-pane { filter: saturate(.72) brightness(1.03); }
@@ -118,7 +111,7 @@ main { position: relative; flex: 1; min-height: 0; display: flex; flex-direction
   font-weight: 600; cursor: pointer;
 }
 .alt-sekmeler .simge { width: 23px; height: 23px; }
-.alt-sekmeler button[aria-current='page'] { background: var(--secili); color: white; }
+.alt-sekmeler button[aria-current='page'] { background: var(--yesil-zemin); color: var(--yesil-yazi); }
 /* Harita dışındaki sekmeler haritanın üstünde tam sayfa (harita yeniden yüklenmesin) */
 .sayfa {
   position: absolute; inset: 0; z-index: 1050; overflow-y: auto; padding: 20px 16px 32px;
@@ -240,7 +233,7 @@ main { position: relative; flex: 1; min-height: 0; display: flex; flex-direction
 .sayfa > .lig { padding-left: 36px; }
 .sayfa > .sekmeler { padding: 4px; background: var(--girdi); border-radius: 14px; gap: 2px; }
 .sayfa > .sekmeler button { flex: 1 0 auto; padding: 9px 6px; border: none; background: none; border-radius: 11px; font-size: 13px; font-weight: 600; }
-.sayfa > .sekmeler button[aria-pressed=true] { color: white; background: var(--secili); }
+.sayfa > .sekmeler button[aria-pressed=true] { color: var(--yazi); background: var(--kart); box-shadow: var(--golge); }
 .kart p { margin: 6px 0; }
 .kart img { width: 100%; max-height: 180px; object-fit: cover; border-radius: 10px; margin-top: 8px; }
 .kapat {

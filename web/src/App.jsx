@@ -183,6 +183,7 @@ export default function App() {
   function temaDegistir() {
     const yeni = tema === 'koyu' ? 'acik' : 'koyu'
     document.documentElement.dataset.tema = yeni
+    document.querySelector('meta[name=theme-color]').content = yeni === 'koyu' ? '#0c1f28' : '#e4eeea' // telefonun durum çubuğu
     setTema(yeni)
     yaz('yesiliz_tema', yeni)
   }

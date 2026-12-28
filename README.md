@@ -83,7 +83,7 @@ Yöneticiler yalnızca `YONETICILER` ortam değişkeninden (virgülle ayrılmı�
 
 ## Arayüz
 
-**Renkler ve gece modu:** Palet logodan alınmıştır (gece laciverti, orman yeşili, yaprak yeşili) ve `web/src/App.css` başındaki değişkenlerde durur; bileşenlere renk yazılmaz, gece modu yalnızca bu değişkenleri değiştirir. İlk açılışta cihazın ayarına uyulur, üst çubuktaki ay/güneş düğmesiyle değiştirilir ve cihazda hatırlanır. Sokak haritası gece modunda CSS ile ters çevrilir.
+**Renkler ve gece modu:** Palet logodan alınmıştır ve sade tutulur (düz zemin, lacivert yazı, tek vurgu rengi yeşil, renk geçişi yok). `web/src/App.css` başındaki değişkenlerde durur; bileşenlere renk yazılmaz, gece modu yalnızca bu değişkenleri değiştirir. İlk açılışta cihazın ayarına uyulur, üst çubuktaki ay/güneş düğmesiyle değiştirilir ve cihazda hatırlanır. Sokak haritası gece modunda CSS ile ters çevrilir.
 
 Arayüz cihazın kendi yazı tipini ve çizgi simgeleri (`web/src/Simge.jsx`) kullanır; logo `web/public/logo.png`, uygulama ikonları bu logodan üretilir. Atık türü resimleri `atiklar.jpg`, rozetler `madalyalar.webp` (kazanılmamışlar gri ve kilitli), puan kartının zemini `karadeniz.jpg` içindedir. Haritadaki pinler kutunun cinsine göre simge taşır (`web/src/haritaSimgeleri.js`): mobil atık getirme merkezi, depozito makinesi, kâğıt, PET kumbarası, tekstil; 3 bölmeli üniteler ve diğerleri geri dönüşüm simgesiyle gösterilir. Görevli kutu eklerken konumu uydu görüntüsünde dokunarak ya da "Konumumu kullan" ile seçebilir.
 

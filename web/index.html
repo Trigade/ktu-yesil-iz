@@ -5,7 +5,7 @@
     <link rel="icon" type="image/png" href="/logo.png?v=4" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <meta name="theme-color" content="#062a49" />
+    <meta name="theme-color" content="#e4eeea" />
     <meta name="description" content="KTÜ kampüsünde geri dönüşüm kutularını bul, neyi nereye atacağını öğren, QR okut ve puan kazan." />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Yeşil İz" />
@@ -17,7 +17,9 @@
       try {
         var tema = localStorage.getItem('yesiliz_tema')
       } catch (e) {}
-      document.documentElement.dataset.tema = tema || (matchMedia('(prefers-color-scheme: dark)').matches ? 'koyu' : 'acik')
+      tema = tema || (matchMedia('(prefers-color-scheme: dark)').matches ? 'koyu' : 'acik')
+      document.documentElement.dataset.tema = tema
+      if (tema === 'koyu') document.querySelector('meta[name=theme-color]').content = '#0c1f28' // App.jsx ile aynı
     </script>
   </head>
   <body>
