@@ -106,11 +106,8 @@ api.post('/api/gorsel', girisGerekli, yukle.single('foto'), async (req, res) => 
   if (!(await gorselHakki(gun, 0, Number(process.env.GORSEL_GUNLUK || 100))))
     throw new Hata(429, "Fotoğrafla tanıma bugünlük doldu. Atık Rehberi'nde adıyla arayabilirsiniz.")
   const sonuc = await atikTani(req.file.buffer, req.file.mimetype)
-  if (!sonuc) {
-    // kullanıcının hakkı geri verilir; site toplamı maliyet için sayılmaya devam eder
-    await db.query('UPDATE gorsel_sayaci SET n = n - 1 WHERE gun = ? AND kullanici_id = ? AND n > 0', [gun, req.kullanici.id])
-    throw new Hata(422, 'Fotoğraf şu an tanınamadı. Biraz sonra tekrar deneyin ya da adıyla arayın.')
-  }
+  // başarısız istek de haktan düşer: bozuk dosyalarla tek hesap site kotasını tüketemesin
+  if (!sonuc) throw new Hata(422, 'Fotoğraf şu an tanınamadı. Biraz sonra tekrar deneyin ya da adıyla arayın.')
   res.json(sonuc)
 })
 

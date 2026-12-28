@@ -411,18 +411,18 @@ test('API kuralları', async (t) => {
     assert.deepEqual((await sor(kisi.token)).o, pet)
     assert.equal(modelIstekleri[0].messages[0].content[0].source.data, Buffer.from('ffd8ffe0', 'hex').toString('base64'))
 
-    // reddedilen, uydurma türlü ve hatalı yanıtlar: ayrıntı sızmaz, kullanıcının hakkı yanmaz
+    // reddedilen, uydurma türlü ve hatalı yanıtlar: ayrıntı sızmaz, hak yine de düşer
     for (const y of [yanit(pet, 'refusal'), yanit({ ...pet, tur: 'uydurma' }), { status: 401, type: 'error', error: { type: 'authentication_error', message: 'gizli ayrıntı' } }]) {
       modelYaniti = y
       const r = await sor(kisi.token)
       assert.equal(r.s, 422)
       assert.ok(!r.o.message.includes('gizli'))
     }
-    // günlük 10 hak: eşzamanlı isteklerle de aşılmaz (biri yukarıda kullanıldı)
+    // günlük 10 hak: eşzamanlı isteklerle de aşılmaz (dördü yukarıda kullanıldı)
     modelYaniti = yanit(pet)
     const durumlar = (await Promise.all(Array.from({ length: 12 }, () => sor(kisi.token)))).map((r) => r.s)
-    assert.equal(durumlar.filter((s) => s === 200).length, 9)
-    assert.equal(durumlar.filter((s) => s === 429).length, 3)
+    assert.equal(durumlar.filter((s) => s === 200).length, 6)
+    assert.equal(durumlar.filter((s) => s === 429).length, 6)
     // site toplamı: başka kullanıcı da durur
     process.env.GORSEL_GUNLUK = '1'
     assert.equal((await sor(gorevli.token)).s, 429)
