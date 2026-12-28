@@ -5,13 +5,20 @@
     <link rel="icon" type="image/png" href="/logo.png?v=4" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=4" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <meta name="theme-color" content="#f5f7fb" />
+    <meta name="theme-color" content="#062a49" />
     <meta name="description" content="KTÜ kampüsünde geri dönüşüm kutularını bul, neyi nereye atacağını öğren, QR okut ve puan kazan." />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Yeşil İz" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>KTÜ Yeşil İz</title>
+    <script>
+      // Sayfa çizilmeden önce: kullanıcının seçimi, yoksa cihazın ayarı (gece modunda beyaz parlama olmasın)
+      try {
+        var tema = localStorage.getItem('yesiliz_tema')
+      } catch (e) {}
+      document.documentElement.dataset.tema = tema || (matchMedia('(prefers-color-scheme: dark)').matches ? 'koyu' : 'acik')
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -226,3 +226,45 @@ test('ücretsiz tanıma: model telefonda çalışır, fotoğraf sunucuya gitmez'
   expect(gonderilen).toEqual([])
   expect(disari).toEqual([])
 })
+
+test('gece modu: cihaz ayarıyla başlar, düğmeyle değişir, hatırlanır; yazılar okunur', async ({ page, request }) => {
+  await oturumla(page, await hesap(request, 'gece@ogr.ktu.edu.tr'))
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.setViewportSize({ width: 360, height: 760 })
+  await page.goto('/')
+  const html = page.locator('html')
+  await expect(html).toHaveAttribute('data-tema', 'koyu')
+  // WCAG AA: normal yazı için en az 4,5:1 (geçişli zeminlerde her durak ayrı denenir)
+  const okunmayanlar = () => page.evaluate(() => {
+    const oku = (r) => r.match(/[\d.]+/g).map(Number)
+    const isik = ([r, g, b]) => [r, g, b].map((v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0)
+    const oran = (a, b) => { const [x, y] = [isik(a), isik(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05) }
+    const zemin = (e) => {
+      for (; e; e = e.parentElement) {
+        const s = getComputedStyle(e)
+        if (s.backgroundImage.includes('url(')) return []
+        const duraklar = s.backgroundImage.match(/rgb\([^)]+\)/g)
+        if (duraklar) return duraklar.map(oku)
+        const c = oku(s.backgroundColor)
+        if (c.length === 3) return [c]
+      }
+      return [[255, 255, 255]]
+    }
+    return [...document.querySelectorAll('header *, .alt-sekmeler *, .sayfa *')]
+      .filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && e.getBoundingClientRect().width && !e.closest(':disabled'))
+      .filter((e) => zemin(e).some((z) => oran(oku(getComputedStyle(e).color), z) < 4.5))
+      .map((e) => `${e.className || e.tagName}: ${e.textContent.trim().slice(0, 30)}`)
+  })
+  for (const tema of ['koyu', 'acik']) {
+    await expect(html).toHaveAttribute('data-tema', tema)
+    for (const sekme of ['Atık Rehberi', 'Eko Sayaç', 'Hesabım']) {
+      await page.locator('.alt-sekmeler').getByRole('button', { name: sekme }).click()
+      await expect(page.locator('.sayfa h2')).toHaveText(sekme)
+      expect(await okunmayanlar(), `${tema} ${sekme}`).toEqual([])
+      expect(await page.locator('.sayfa').evaluate((s) => s.scrollWidth - s.clientWidth), `${tema} ${sekme} taşma`).toBeLessThanOrEqual(0)
+    }
+    if (tema === 'koyu') await page.getByRole('button', { name: 'Gündüz moduna geç' }).click()
+  }
+  await page.reload()
+  await expect(html).toHaveAttribute('data-tema', 'acik')
+})

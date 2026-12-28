@@ -91,6 +91,7 @@ export default function App() {
   const [hata, setHata] = useState('')
   const [sekme, setSekme] = useState('harita')
   const [katman, setKatman] = useState(() => (oku('yesiliz_katman', 'sokak') === 'uydu' ? 'uydu' : 'sokak'))
+  const [tema, setTema] = useState(() => document.documentElement.dataset.tema) // ilk değer index.html'de belirlenir
   const [filtre, setFiltre] = useState(null)
   const [secili, setSecili] = useState(null) // { kutu, m? }
   const [konum, setKonum] = useState(null)
@@ -179,6 +180,13 @@ export default function App() {
     enYakiniBul(tur)
   }
 
+  function temaDegistir() {
+    const yeni = tema === 'koyu' ? 'acik' : 'koyu'
+    document.documentElement.dataset.tema = yeni
+    setTema(yeni)
+    yaz('yesiliz_tema', yeni)
+  }
+
   function katmanDegistir() {
     const yeni = katman === 'uydu' ? 'sokak' : 'uydu'
     setKatman(yeni)
@@ -199,6 +207,9 @@ export default function App() {
           <h1>KTÜ Yeşil İz</h1>
         </div>
         <div className="hesap">
+          <button className="tema" onClick={temaDegistir} aria-label={tema === 'koyu' ? 'Gündüz moduna geç' : 'Gece moduna geç'}>
+            <Simge ad={tema === 'koyu' ? 'gunes' : 'ay'} />
+          </button>
           {kullanici?.izinler?.length > 0 && <button onClick={() => setPencere('gorevli')}>Yönetim</button>}
           {kullanici ? <button onClick={cikis}>Çıkış</button> : <button onClick={() => girisAc()}>Giriş</button>}
         </div>
